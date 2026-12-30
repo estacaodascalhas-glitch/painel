@@ -451,11 +451,11 @@ table.semlocal th:nth-child(4),table.semlocal tr:not(.tot) td:nth-child(4){displ
   <main class="wrap">
 
     <section id="vPainel">
-      <div id="visaoGeral" class="vg"></div>
-      <div id="avisosIni"></div>
       <div class="fat-cab"><div><h2 class="sec-tit" style="font-size:24px;font-weight:800;margin:0">Nosso faturamento mensal</h2><p class="nota" id="fatResumo" style="margin:4px 0 0;font-size:15px">Isto é só um resumo. Para ver todas as informações, toque em “Ver mais”.</p></div>
         <div class="fat-mes"><button type="button" class="btn sec peq" id="fatAnt" aria-label="Mês anterior">‹</button><input type="hidden" id="fatMes"><select id="fatM" aria-label="Mês"></select><select id="fatA" aria-label="Ano"></select><button type="button" class="btn sec peq" id="fatProx" aria-label="Próximo mês">›</button><button type="button" class="lnk" id="fatHoje">mês atual</button><button type="button" class="btn sec peq" id="fatMais">Ver mais</button></div></div>
       <div class="cartoes dinheiro" id="dinheiro"></div>
+      <div id="visaoGeral" class="vg"></div>
+      <div id="avisosIni"></div>
       <div id="avisoBol"></div>
       <div class="lemb-box"><div class="topo" style="margin:0 0 8px;align-items:center"><h2 class="sec-tit" style="margin:0">Lembretes</h2><span class="acoes"><button class="btn sec peq" data-v="agenda">Ver todos</button><button class="btn acc peq" data-novolemb>+ Novo</button></span></div><div id="lembIni"></div></div>
       <div class="contadores">
@@ -2937,7 +2937,7 @@ $("janelaCod").addEventListener("click",e=>{if(e.target.id==="janelaCod"){filaCo
 let lembretes=[];
 const LST={pendente:"Pendente",feito:"Feito",nao:"Não realizado"};
 const lembOrd=l=>[...l].sort((a,b)=>((a.status||"pendente")==="pendente"?0:1)-((b.status||"pendente")==="pendente"?0:1)||(b.prioridade?1:0)-(a.prioridade?1:0)||(b.criadoEm||0)-(a.criadoEm||0));
-const lembLinha=(r,i)=>{const st=r.status||"pendente";return`<button type="button" class="lemb-i ${st!=="pendente"?st:r.prioridade?"pri":""}" data-lb="${i}">${r.prioridade?'<span class="tag-pri">PRIORIDADE</span>':""}<span class="lt">${esc(r.titulo)}</span><small>${esc(r.autor||"")}${r.data?" · "+dataBR(r.data).slice(0,5):""}</small><span class="lemb-st ${st}">${LST[st]}</span></button>`};
+const lembLinha=(r,i)=>{const st=r.status||"pendente";return`<button type="button" class="lemb-i ${st!=="pendente"?st:r.prioridade?"pri":""}" data-lb="${i}">${r.prioridade?'<span class="tag-pri">PRIORIDADE</span>':""}<span class="lt">${esc(r.titulo)}</span><small>${esc(r.autor||"")}${r.data?" · "+dataBR(r.data).slice(0,5):""}${Object.keys(r.vistos||{}).length?` · 👁 visto por ${esc(Object.keys(r.vistos).join(", "))}`:" · ainda não visto"}</small><span class="lemb-st ${st}">${LST[st]}</span></button>`};
 function lembretesIni(){const el=$("lembIni");if(!el)return;const l=lembOrd(lembretes.filter(r=>(r.status||"pendente")==="pendente")).slice(0,5);
   el.innerHTML=l.length?`<div class="lemb-l">${l.map(lembLinha).join("")}</div>`:`<p class="nota" style="margin:0">Nenhum lembrete em aberto.</p>`;
   el.querySelectorAll("[data-lb]").forEach(b=>b.onclick=()=>abreLemb(l[+b.dataset.lb]))}
@@ -2951,8 +2951,11 @@ async function salvaLemb(id,d,msg){try{await db.doc("lembretes/"+id).set(d);cons
 function fechaLemb(){$("janelaLemb").classList.add("oculto")}
 $("jlbFechar").onclick=fechaLemb;$("janelaLemb").addEventListener("click",e=>{if(e.target.id==="janelaLemb")fechaLemb()});
 function abreLemb(r){const st=r.status||"pendente";$("jlbTit").textContent=r.titulo;
+  if(usuario&&usuario!==r.autor&&!(r.vistos||{})[usuario]&&r.id){r.vistos={...(r.vistos||{}),[usuario]:Date.now()};const d={...r};delete d.id;db.doc("lembretes/"+r.id).set(d).then(()=>{try{atualizaLemb()}catch(e){}}).catch(()=>{})}
+  const vis=Object.entries(r.vistos||{}).sort((a,b)=>a[1]-b[1]);
   $("jlbCorpo").innerHTML=`<p class="nota" style="margin:4px 0 12px">Deixado por <b>${esc(r.autor||"-")}</b> em ${new Date(r.criadoEm||Date.now()).toLocaleDateString("pt-BR")}${r.data?` · para ${dataBR(r.data)}`:""} · <span class="lemb-st ${st}">${LST[st]}</span>${r.prioridade?' <span class="tag-pri">PRIORIDADE</span>':""}</p>
    ${r.texto?`<div style="white-space:pre-wrap;line-height:1.5;margin:0 0 14px;padding:12px;border:1px solid var(--lin);border-radius:8px">${esc(r.texto)}</div>`:""}
+   <p class="nota" style="margin:0 0 12px">${vis.length?"👁 Visto por "+vis.map(([n,t])=>`<b>${esc(n)}</b> (${new Date(t).toLocaleDateString("pt-BR").slice(0,5)} às ${new Date(t).toLocaleTimeString("pt-BR").slice(0,5)})`).join(", "):"Ninguém da equipe abriu ainda."}</p>
    ${r.feitoPor&&st!=="pendente"?`<p class="nota" style="margin:0 0 12px">Marcado como ${LST[st].toLowerCase()} por ${esc(r.feitoPor)}.</p>`:""}
    <div class="acoes" style="justify-content:flex-start">
     ${st!=="feito"?`<button class="btn acc" data-ls="feito">✓ Feito</button>`:""}${st!=="pendente"?`<button class="btn sec" data-ls="pendente">Voltar para pendente</button>`:""}${st!=="nao"?`<button class="btn sec" data-ls="nao">Não realizado</button>`:""}
