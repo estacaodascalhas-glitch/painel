@@ -438,7 +438,7 @@ table.semlocal th:nth-child(4),table.semlocal tr:not(.tot) td:nth-child(4){displ
       <button data-v="painel">Início</button>
       <button data-v="cad">Cadastro</button>
       <button data-v="mov">Movimentação</button>
-      <button data-v="fin">Compras e Contas</button>
+      <button data-v="fin" class="oculto" aria-hidden="true" tabindex="-1">Compras e Contas</button>
       <button data-v="agenda">Agenda</button>
       <button data-v="comissoes">Comissões</button>
       <button data-v="relatorios">Relatórios</button>
@@ -449,7 +449,7 @@ table.semlocal th:nth-child(4),table.semlocal tr:not(.tot) td:nth-child(4){displ
   </div></header>
   <main class="wrap">
 
-    <div id="subMov" class="subnav oculto" role="tablist"><button type="button" data-sm="mov">Busca geral</button><button type="button" data-sm="busca">Orçamentos</button><button type="button" data-sm="pedidos">Pedidos de venda</button><button type="button" data-sm="dobras">Produção</button><button type="button" data-sm="os">Ordens de serviço</button></div>
+    <div id="subMov" class="subnav oculto" role="tablist"><button type="button" data-sm="mov">Busca geral</button><button type="button" data-sm="busca">Orçamentos</button><button type="button" data-sm="pedidos">Pedidos de venda</button><button type="button" data-sm="dobras">Produção</button><button type="button" data-sm="os">Ordens de serviço</button><button type="button" data-sm="fin-compras">Compras</button><button type="button" data-sm="fin-pagar">Contas a pagar</button><button type="button" data-sm="fin-receber">Contas a receber</button><button type="button" data-sm="fin-caixa">Caixa do dia</button></div>
     <section id="vMov" class="oculto">
       <div class="topo"><div><h1>Movimentação</h1><p class="nota" style="margin:6px 0 0">Busque em orçamentos, pedidos de venda, produção e ordens de serviço, tudo junto.</p></div></div>
       <div class="folha" style="margin-bottom:16px;gap:12px"><div class="filtros" style="margin:0">
@@ -632,7 +632,7 @@ table.semlocal th:nth-child(4),table.semlocal tr:not(.tot) td:nth-child(4){displ
     </div>
     <section id="vFin" class="oculto">
       <div class="topo"><div><h1>Compras e Contas</h1><p class="nota" id="finResumo" style="margin:6px 0 0"></p></div></div>
-      <div class="fin-abas" role="tablist"><button type="button" data-fa="compras">Compras</button><button type="button" data-fa="pagar">Contas a pagar</button><button type="button" data-fa="receber">Contas a receber</button><button type="button" data-fa="caixa">Caixa do dia</button></div>
+      <div class="fin-abas" role="tablist" style="display:none"><button type="button" data-fa="compras">Compras</button><button type="button" data-fa="pagar">Contas a pagar</button><button type="button" data-fa="receber">Contas a receber</button><button type="button" data-fa="caixa">Caixa do dia</button></div>
       <div id="finCorpo"></div>
     </section>
     <div id="janelaBaixa" class="oculto modal" role="dialog" aria-modal="true" aria-labelledby="jbTit">
@@ -983,7 +983,7 @@ $("bSair").addEventListener("click",()=>{window.__sb.auth.signOut().finally(()=>
 /* ---------- navegação ---------- */
 document.addEventListener("input",e=>{if(e.target.id==="oPDob"){PRECO_DOBRA=num(e.target.value);document.querySelectorAll('#itens [data-c=qtd]').forEach(q=>q.dispatchEvent(new Event("input",{bubbles:true})))}});
 let modoD=false;
-document.addEventListener("click",e=>{const b=e.target.closest("[data-sm]");if(b)ir(b.dataset.sm)});
+document.addEventListener("click",e=>{const b=e.target.closest("[data-sm]");if(!b)return;const k=b.dataset.sm;if(k.startsWith("fin-")){finAba=k.slice(4);finForm=null;ir("fin")}else ir(k)});
 function movimentacao(){if(vista!=="mov")return;const q=semAc($("mvQ").value.trim()),T=$("mvT").value,S=$("mvS").value,de=$("mvDe").value,ate=$("mvAte").value,rp=$("mvR").value,ca=$("mvC").value;
   {const v=$("mvC").value;$("mvC").innerHTML='<option value="">Todos</option>'+nomesCalh().map(n=>`<option>${esc(n)}</option>`).join("");$("mvC").value=v}
   const sitO=o=>o.status==="recusado"?"recusado":o.pedido?(!o.faturadoEm?"aberto":(o.status==="finalizado"||["retirado","entregue"].includes(o.etapa))?"concluido":"fechado"):ehD(o)&&!o.v2?(["retirado","entregue"].includes(o.etapa)?"concluido":o.faturadoEm||o.status==="aprovado"?"fechado":"aberto"):(o.status==="finalizado"?"concluido":o.status==="aprovado"||o.pedidoId?"fechado":"aberto");
@@ -1008,7 +1008,7 @@ function ir(v,id){
   if(v==="novod"){modoD=true;v="novo"}else if(v==="novo"&&vista!=="busca")modoD=false;
   if((v==="det"||v==="editar")&&id){modoD=ehD(orcs.find(o=>o.id===id))}
   vista=v;
-  document.querySelectorAll("header nav button[data-v]").forEach(b=>b.setAttribute("aria-current",(b.dataset.v==="mov"&&["mov","busca","os","osd","det","novo","editar"].includes(v))||(b.dataset.v===v&&!(v==="busca"&&modoL!=="orc"))||(b.dataset.v==="busca"&&modoL==="orc"&&!modoD&&["novo","editar","det"].includes(v))||(b.dataset.v==="dobras"&&modoD&&["busca","novo","editar","det"].includes(v))||(b.dataset.v==="os"&&v==="osd")));
+  document.querySelectorAll("header nav button[data-v]").forEach(b=>b.setAttribute("aria-current",(b.dataset.v==="mov"&&["mov","busca","os","osd","det","novo","editar","fin"].includes(v))||(b.dataset.v===v&&!(v==="busca"&&modoL!=="orc"))||(b.dataset.v==="busca"&&modoL==="orc"&&!modoD&&["novo","editar","det"].includes(v))||(b.dataset.v==="dobras"&&modoD&&["busca","novo","editar","det"].includes(v))||(b.dataset.v==="os"&&v==="osd")));
   $("vPainel").classList.toggle("oculto",v!=="painel");
   $("vForm").classList.toggle("oculto",v!=="novo"&&v!=="editar");
   $("vDet").classList.toggle("oculto",v!=="det");
@@ -1016,7 +1016,7 @@ function ir(v,id){
   $("vAgenda").classList.toggle("oculto",v!=="agenda");
   $("vCalheiros").classList.toggle("oculto",v!=="calheiros");
   $("vMov").classList.toggle("oculto",v!=="mov");if(v==="mov")movimentacao();
-  {const sm=v==="mov"?"mov":v==="busca"?(modoL==="ped"?"pedidos":modoL==="prod"?"dobras":"busca"):v==="os"?"os":"";$("subMov").classList.toggle("oculto",!sm);$("subMov").querySelectorAll("[data-sm]").forEach(b=>b.setAttribute("aria-selected",b.dataset.sm===sm))}
+  {const sm=v==="mov"?"mov":v==="busca"?(modoL==="ped"?"pedidos":modoL==="prod"?"dobras":"busca"):v==="os"?"os":v==="fin"?"fin-"+finAba:"";$("subMov").classList.toggle("oculto",!sm);$("subMov").querySelectorAll("[data-sm]").forEach(b=>b.setAttribute("aria-selected",b.dataset.sm===sm))}
   $("vFin").classList.toggle("oculto",v!=="fin");$("vCad").classList.toggle("oculto",v!=="cad");$("vPes").classList.toggle("oculto",v!=="pes");if(v==="pes")pessoas();if(v==="fin")financeiro();
   $("vProdutos").classList.toggle("oculto",v!=="produtos");if(v==="produtos")produtos();
   $("vComissoes").classList.toggle("oculto",v!=="comissoes");
@@ -2674,7 +2674,7 @@ const stConta=c=>c.status==="pago"?"pago":c.status==="cancelado"?"cancelado":c.v
 const ehAberta=c=>c.status!=="pago"&&c.status!=="cancelado";
 const saldoVenda=o=>Math.max(0,calc(o).total-recebido(o));
 const aReceber=()=>orcs.filter(o=>!o.interno&&o.status!=="recusado"&&(usaFat(o)?o.faturadoEm:(o.status==="aprovado"||o.status==="finalizado"))&&saldoVenda(o)>0.005);
-function financeiro(){if(vista!=="fin")return;
+function financeiro(){if(vista!=="fin")return;$("subMov").querySelectorAll("[data-sm]").forEach(b=>b.setAttribute("aria-selected",b.dataset.sm==="fin-"+finAba));
   document.querySelectorAll("#vFin [data-fa]").forEach(b=>{b.setAttribute("aria-selected",b.dataset.fa===finAba);b.onclick=()=>{finAba=b.dataset.fa;finForm=null;financeiro()}});
   const ab=contasP.filter(ehAberta),venc=ab.filter(c=>c.vencimento<hoje());
   $("finResumo").textContent=`A pagar: ${brl(ab.reduce((a,c)=>a+num(c.valor),0))}${venc.length?` (${venc.length} vencida${venc.length>1?"s":""})`:""} · A receber: ${brl(aReceber().reduce((a,o)=>a+saldoVenda(o),0))}`;
