@@ -667,13 +667,25 @@ table.semlocal th:nth-child(4),table.semlocal tr:not(.tot) td:nth-child(4){displ
     <section id="vOS" class="oculto"></section>
 
     <section id="vRel" class="oculto">
-      <div class="topo"><div><h1>Relatórios</h1><p class="nota" style="margin:6px 0 0">Escolha o relatório e o mês. Todos dá pra baixar em PDF ou planilha.</p></div></div>
+      <div class="topo"><div><h1>Relatórios</h1><p class="nota" style="margin:6px 0 0">Escolha o relatório, o período e, se quiser, os filtros. Todos dá pra baixar em PDF ou planilha.</p></div></div>
 
       <div class="folha" style="margin-bottom:16px;gap:12px">
         <div class="filtros" style="margin:0">
           <label>Qual relatório?<select id="relTipoS"></select></label>
-          <label>Mês<select id="relMesS"></select></label>
+          <label>Período<select id="relPerT"><option value="mes">Por mês</option><option value="livre">De um dia até outro</option></select></label>
+          <label id="relMesL">Mês<select id="relMesS"></select></label>
+          <label id="relDeL" class="oculto">De<input type="date" id="relDe"></label>
+          <label id="relAteL" class="oculto">Até<input type="date" id="relAte"></label>
           <label>Mostrar<select id="relSubS"></select></label>
+        </div>
+        <div class="filtros" id="relMais" style="margin:0">
+          <label data-rf="v">Cliente<input id="relCli" list="dlRelCli" autocomplete="off" placeholder="Todos"><datalist id="dlRelCli"></datalist></label>
+          <label data-rf="v">Responsável<select id="relResp"><option value="">Todos</option><option>Lucas</option><option>Ferreira</option><option>Alexandre</option><option>Mariana</option></select></label>
+          <label data-rf="v">Calheiro<select id="relCalh"><option value="">Todos</option></select></label>
+          <label data-rf="c">Fornecedor<input id="relForn" list="dlRelForn" autocomplete="off" placeholder="Todos"><datalist id="dlRelForn"></datalist></label>
+          <label data-rf="c">Categoria<select id="relCat"><option value="">Todas</option></select></label>
+          <label>Agrupar por<select id="relAgr"><option value="">Não agrupar</option></select></label>
+          <button type="button" class="btn sec peq" id="relLimpa" style="align-self:end">Limpar filtros</button>
         </div>
       </div>
       <div id="relCorpo"></div>
@@ -2407,7 +2419,21 @@ Texto:
 }
 
 /* ---------- relatórios ---------- */
-let relTipo="",relMes=null,relSub="";
+let relTipo="",relMes=null,relSub="",relF={per:"mes",de:"",ate:"",cli:"",resp:"",calh:"",forn:"",cat:"",agr:""};
+const PER_S="\u0001PER";
+const perTxt=()=>relF.per==="livre"&&relF.de&&relF.ate?`De ${dataBR(relF.de)} a ${dataBR(relF.ate)}`:nomeMesR(relMes);
+function comFiltros(fn){const bk={orcs,contasP,compras,ordens},ori=String.prototype.startsWith,F=relF;
+  const lv=F.per==="livre"&&F.de&&F.ate;
+  try{if(F.cli||F.resp||F.calh)orcs=orcs.filter(o=>(!F.cli||semAc(o.cliente||"").includes(semAc(F.cli)))&&(!F.resp||o.responsavel===F.resp)&&(!F.calh||o.calheiro===F.calh));
+    if(F.forn||F.cat){const ok=c=>(!F.forn||semAc(c.fornecedor||"").includes(semAc(F.forn)))&&(!F.cat||c.categoria===F.cat);contasP=contasP.filter(ok);compras=compras.filter(ok)}
+    if(lv)String.prototype.startsWith=function(x,i){if(x===PER_S){const d=String(this).slice(0,10);return d.length>=7&&d>=F.de&&d<=F.ate}return ori.call(this,x,i)};
+    return fn(lv?PER_S:relMes)}
+  finally{String.prototype.startsWith=ori;orcs=bk.orcs;contasP=bk.contasP;compras=bk.compras;ordens=bk.ordens}}
+function agrupa(d,ix){if(ix===""||ix==null||!d.rows.length)return d;ix=+ix;const nv=v=>{const t=String(v);return /R\$/.test(t)?num(t.replace(/[R$\s]/g,"")):num(t)};
+  const G=new Map();d.rows.forEach(r=>{const k=String(r[ix]??"");(G.get(k)||G.set(k,[]).get(k)).push(r)});
+  const rows=[];[...G.entries()].sort((a,b)=>a[0].localeCompare(b[0],"pt-BR",{numeric:true})).forEach(([k,l])=>{rows.push(...l);
+    rows.push(d.cols.map((_,i)=>i===ix?"Subtotal · "+(k||"-"):d.num.includes(i)?(l.some(r=>/R\$/.test(String(r[i])))?brl(l.reduce((a,r)=>a+nv(r[i]),0)):fmtN(Math.round(l.reduce((a,r)=>a+nv(r[i]),0)*100)/100)):""))});
+  return{...d,rows}}
 const mesDeTs=t=>{const d=new Date(t||0);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")};
 const nomeMesR=m=>{if(!m)return"Todos os meses";const [a,n]=m.split("-");const t=MESES[+n-1];return t[0].toUpperCase()+t.slice(1)+" de "+a};
 const dataServ=(os,o)=>os.concluidaEm||o.execucao||(os.criadoEm?ymd(new Date(os.criadoEm)):"");
@@ -2926,16 +2952,30 @@ function relatorios(){if(vista!=="relatorios")return;
   $("relTipoS").innerHTML=(R?"":`<option value="" disabled>Toque aqui e escolha o relatório</option>`)+REL_GRUPOS.map(g=>`<optgroup label="${g}">`+REL_ORD.filter(k=>REL[k].grupo===g).map(k=>`<option value="${k}">${esc(REL[k].nome)}</option>`).join("")+`</optgroup>`).join("");$("relTipoS").value=relTipo;
   $("relMesS").innerHTML=[...new Set([...(relMes?[relMes]:[]),...mesesRel()])].sort().reverse().map(m=>`<option value="${m}">${esc(nomeMesR(m))}</option>`).join("")+`<option value="">Todos os meses</option>`;$("relMesS").value=relMes;
   $("relTipoS").onchange=()=>{relTipo=$("relTipoS").value;relSub="";relatorios()};
-  $("relSubS").parentElement.style.display=R?"":"none";
+  $("relSubS").parentElement.style.display=R?"":"none";$("relMais").style.display=R?"":"none";["relPerT"].forEach(i=>$(i).parentElement.style.display=R?"":"none");
   if(!R){$("relCorpo").innerHTML="";return}
   $("relSubS").innerHTML=R.sub.map(([k,n])=>`<option value="${k}">${esc(n)}</option>`).join("");$("relSubS").value=relSub;
   $("relTipoS").onchange=()=>{relTipo=$("relTipoS").value;relSub="";relatorios()};
 
   $("relMesS").onchange=()=>{relMes=$("relMesS").value;relatorios()};
   $("relSubS").onchange=()=>{relSub=$("relSubS").value;relatorios()};
-  const d=R.gerar(relMes,relSub),subN=(R.sub.find(x=>x[0]===relSub)||[])[1];
+  {const ehC=R.grupo==="Compras";document.querySelectorAll("#relMais [data-rf]").forEach(l=>l.style.display=(l.dataset.rf==="c")===ehC?"":"none");
+   $("relPerT").value=relF.per;$("relMesL").classList.toggle("oculto",relF.per==="livre");$("relDeL").classList.toggle("oculto",relF.per!=="livre");$("relAteL").classList.toggle("oculto",relF.per!=="livre");
+   if(relF.per==="livre"&&!relF.de){relF.de=(relMes||hoje().slice(0,7))+"-01";relF.ate=hoje()}
+   $("relDe").value=relF.de;$("relAte").value=relF.ate;$("relCli").value=relF.cli;$("relResp").value=relF.resp;$("relForn").value=relF.forn;
+   $("dlRelCli").innerHTML=[...clientes().values()].map(c=>`<option value="${esc(c.nome)}">`).join("");$("dlRelForn").innerHTML=nomesFor().map(f=>`<option value="${esc(f)}">`).join("");
+   $("relCalh").innerHTML='<option value="">Todos</option>'+nomesCalh().map(n=>`<option>${esc(n)}</option>`).join("");$("relCalh").value=relF.calh;
+   $("relCat").innerHTML='<option value="">Todas</option>'+CATS.map(c=>`<option>${esc(c)}</option>`).join("");$("relCat").value=relF.cat;
+   const upd=k=>e=>{relF[k]=e.target.value;relatorios()};
+   $("relPerT").onchange=upd("per");$("relDe").onchange=upd("de");$("relAte").onchange=upd("ate");$("relResp").onchange=upd("resp");$("relCalh").onchange=upd("calh");$("relCat").onchange=upd("cat");$("relAgr").onchange=upd("agr");
+   $("relCli").onchange=upd("cli");$("relForn").onchange=upd("forn");
+   $("relLimpa").onclick=()=>{relF={per:"mes",de:"",ate:"",cli:"",resp:"",calh:"",forn:"",cat:"",agr:""};relatorios()}}
+  let d=comFiltros(mm=>R.gerar(mm,relSub));const subN=(R.sub.find(x=>x[0]===relSub)||[])[1];
+  {const op=d.cols.map((c,i)=>[i,c]).filter(([i])=>!d.num.includes(i));$("relAgr").innerHTML='<option value="">Não agrupar</option>'+op.map(([i,c])=>`<option value="${i}">${esc(c)}</option>`).join("");
+   if(relF.agr!==""&&!op.some(([i])=>String(i)===relF.agr))relF.agr="";$("relAgr").value=relF.agr;d=agrupa(d,relF.agr)}
+  const filtTxt=[relF.cli&&"cliente "+relF.cli,relF.resp&&"responsável "+relF.resp,relF.calh&&"calheiro "+relF.calh,relF.forn&&"fornecedor "+relF.forn,relF.cat&&relF.cat].filter(Boolean).join(" · ");
   $("relCorpo").innerHTML=`<div class="folha" style="gap:16px">
-    <div class="topo" style="margin:0;align-items:center"><div><h2 style="font-size:24px">${esc(R.nome)}</h2><p class="nota" style="margin:4px 0 0">${esc(nomeMesR(relMes))}${relSub?" · "+esc(subN):""}</p></div>
+    <div class="topo" style="margin:0;align-items:center"><div><h2 style="font-size:24px">${esc(R.nome)}</h2><p class="nota" style="margin:4px 0 0">${esc(perTxt())}${relSub?" · "+esc(subN):""}${filtTxt?" · "+esc(filtTxt):""}</p></div>
      <div class="acoes"><button class="btn sec" id="relCsv">Baixar planilha</button><button class="btn sec" id="relVer">Visualizar PDF</button><button class="btn acc" id="relPdf">Baixar PDF</button></div></div>
     <div class="reldest">${(d.dest||[]).map(([k,v,t])=>`<div class="${t}"><small>${esc(k)}</small><strong>${esc(v)}</strong></div>`).join("")}</div>
     ${d.rows.length?(()=>{const ix=d.tela||d.cols.map((_,i)=>i),cel=(r,tag)=>ix.map(i=>`<${tag} class="${d.num.includes(i)?"num":""}">${esc(r[i])}</${tag}>`).join("");
@@ -2943,10 +2983,10 @@ function relatorios(){if(vista!=="relatorios")return;
     <details class="dobra"><summary><h3 style="font-size:16px">Ver todos os números${d.tela?" e colunas (estão completos no PDF e na planilha)":""}</h3></summary>
      <div class="relres" style="margin-top:10px">${d.resumo.map(([k,v])=>`<div><small>${esc(k)}</small><b>${esc(v)}</b></div>`).join("")}</div></details>
     ${d.nota?`<p class="nota" style="margin:0">${esc(d.nota)}</p>`:""}</div>`;
-  $("relVer").onclick=async()=>{$("relVer").disabled=true;await pdfRelatorio(R.nome,nomeMesR(relMes)+(relSub?" · "+subN:""),d,"ver");$("relVer").disabled=false};
-  $("relPdf").onclick=async()=>{$("relPdf").disabled=true;await pdfRelatorio(R.nome,nomeMesR(relMes)+(relSub?" · "+subN:""),d);$("relPdf").disabled=false};
+  $("relVer").onclick=async()=>{$("relVer").disabled=true;await pdfRelatorio(R.nome,perTxt()+(relSub?" · "+subN:"")+(filtTxt?" · "+filtTxt:""),d,"ver");$("relVer").disabled=false};
+  $("relPdf").onclick=async()=>{$("relPdf").disabled=true;await pdfRelatorio(R.nome,perTxt()+(relSub?" · "+subN:"")+(filtTxt?" · "+filtTxt:""),d);$("relPdf").disabled=false};
   $("relCsv").onclick=async()=>{const q=x=>`"${String(x).replace(/"/g,'""')}"`;
-    const csv="\ufeff"+[[R.nome+" - "+nomeMesR(relMes)],[],...d.resumo,[],d.cols,...d.rows,d.total].map(r=>r.map(q).join(";")).join("\r\n");
+    const csv="\ufeff"+[[R.nome+" - "+perTxt()+(filtTxt?" - "+filtTxt:"")],[],...d.resumo,[],d.cols,...d.rows,d.total].map(r=>r.map(q).join(";")).join("\r\n");
     const dl=await claude.use("downloads");if(!dl){aviso("Este navegador não permite baixar por aqui.");return}
     try{await dl.save({filename:`Relatorio ${R.nome} ${relMes||"todos"}.csv`.normalize("NFD").replace(/[\u0300-\u036f]/g,""),data:csv});aviso("Planilha baixada.")}catch(e){aviso(e?.code==="declined"?"Download cancelado.":"Não foi possível baixar.")}};
 }
