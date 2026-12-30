@@ -430,6 +430,7 @@ table.semlocal th:nth-child(4),table.semlocal tr:not(.tot) td:nth-child(4){displ
       <button data-v="painel">Início</button>
       <button data-v="cad">Cadastro</button>
       <button data-v="busca">Orçamentos</button>
+      <button data-v="pedidos">Pedidos de venda</button>
       <button data-v="os">Ordens</button>
       <button data-v="dobras">Produção</button>
       <button data-v="fin">Compras e Contas</button>
@@ -491,6 +492,8 @@ table.semlocal th:nth-child(4),table.semlocal tr:not(.tot) td:nth-child(4){displ
         <div>
           <h3 style="margin-bottom:12px">Cliente</h3>
           <div class="grade">
+            <p class="nota" style="grid-column:1/-1;margin:0">Tipo: <b id="oSubD"></b></p>
+            <label id="oPDobL" class="oculto" style="grid-column:1/-1">Valor do metro dobrado (R$)<input id="oPDob" inputmode="decimal" placeholder="Ex.: 3,00"><span class="nota">O cliente traz a chapa: cada metro dobrado sai por esse valor. Fica guardado para os próximos.</span></label>
             <label id="oTipoL" class="oculto" style="grid-column:1/-1">Tipo de cliente<select id="oTipo"></select><span class="nota" id="oTipoD"></span></label>
             <label>Nome do cliente<input id="oCliente" required list="dlCli" autocomplete="off" placeholder="Comece a digitar: clientes antigos aparecem"><span class="nota" id="oCliD"></span></label><datalist id="dlCli"></datalist>
             <label>Telefone<input id="oTel" inputmode="tel"></label>
@@ -804,17 +807,23 @@ const ST=[
  ["aguardando_aprovacao","Aguardando aprovação"],["aprovado","Aprovado"],["recusado","Recusado"],["finalizado","Finalizado"]];
 const NOME=Object.fromEntries(ST);
 const COT_ST=["rascunho","enviado","aguardando_cliente","aguardando_aprovacao"];
-const ehCot=o=>!o.interno&&COT_ST.includes(o.status)&&!(ehD(o)&&o.faturadoEm);
-const nomeSt=o=>ehCot(o)?(o.status==="rascunho"&&!o.enviadoEm?"Cotação":"Cotação enviada"):(NOME[o.status]||o.status);
+const ehCot=o=>!o.interno&&!o.pedido&&COT_ST.includes(o.status)&&!(ehD(o)&&o.faturadoEm);
+const nomeSt=o=>o.pedido&&!o.faturadoEm&&o.status!=="recusado"?"Aguardando faturar":o.pedido&&o.faturadoEm&&!ehD(o)?"Faturado":o.pedidoId?"Aprovado · virou pedido":(NOME[o.status]||o.status);
 const PAG_D="Entrada de 50% para confirmação do pedido, restante na entrega do material.\nPagamento via PIX, cartão ou boleto (consulte condições).";
 const OBS_D="Material dobrado sob medida, conforme as medidas informadas pelo cliente.\nPrazo de entrega combinado na confirmação do pedido.\nValidade deste orçamento: 7 dias.";
 const TIPOS_CLI=["Serralheiro","Calheiro","Construtor","Empreiteiro","Dono de casa"];
 const ehProf=t=>t==="Serralheiro"||t==="Calheiro";
 const ehD=o=>o&&o.tipo==="dobra";
+const usaFat=o=>ehD(o)||!!o.pedido||!!o.v2;
+const contaVenda=o=>!o.interno&&o.status!=="recusado"&&(usaFat(o)?!!o.faturadoEm:(o.status==="aprovado"||o.status==="finalizado"));
+const SUB_NOME={servico:"Serviço",dobra:"Dobra",producao:"Produção de material",balcao:"Venda no balcão"};
+const subDe=o=>o.sub||(ehD(o)?"producao":"servico");
+var PRECO_DOBRA=0,novoSub="",novoPed=false,modoL="orc";
+const naLista=o=>modoL==="ped"?!!o.pedido:modoL==="prod"?(ehD(o)&&!o.v2&&o.sub!=="balcao"&&(!o.pedido||!!o.faturadoEm)):(!o.pedido&&(!ehD(o)||!!o.v2));
 const ETAPAS=[["preparando","Preparando para produção","aguardando_cliente"],["producao","Em produção","andamento"],["finalizado","Finalizado (pronto)","ok"],["retirado","Retirado pelo cliente","ok"],["entregue","Entregue","ok"]];
 const etIdx=e=>ETAPAS.findIndex(x=>x[0]===e);
 const etBadge=o=>{if(!ehD(o)||!o.etapa)return"";const e=ETAPAS[etIdx(o.etapa)];return e?`<span class="st ${e[2]}">${e[1]}</span>`:""};
-const numTxt=o=>(ehD(o)?"M":"")+o.numero;
+const numTxt=o=>o.pedido?"PV"+o.pv:(ehD(o)?"M":"")+o.numero;
 const PEND=["enviado","aguardando_cliente","aguardando_aprovacao"];
 const foiEnviado=o=>o.status!=="rascunho";
 function trilha(o){const MAP={rascunho:["Lançado"],enviado:["Enviado"],aguardando_cliente:["Enviado","Pendente"],aguardando_aprovacao:["Enviado","Pendente"],aprovado:["Aprovado"],recusado:["Recusado"],finalizado:["Finalizado"]};
@@ -835,7 +844,7 @@ let FATOR_PROF=0.65,PCT_FINAL=50;
 const fatorDobra=t=>ehProf(t)?FATOR_PROF:Math.round(FATOR*PCT_FINAL)/100;
 const precoMetroD=(c,t)=>Math.round(c*fatorDobra(t)*100)/100;
 let formD=false;
-const precoForm=(c,q)=>formD?Math.round(precoMetroD(c,$("oTipo").value)*q*100)/100:precoCorte(c,q);
+const precoForm=(c,q)=>formD&&novoSub==="dobra"?Math.round(PRECO_DOBRA*q*100)/100:formD?Math.round(precoMetroD(c,$("oTipo").value)*q*100)/100:precoCorte(c,q);
 const LOGO="data:image/jpeg;base64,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";
 
 const $=id=>document.getElementById(id);
@@ -931,13 +940,18 @@ function abrirApp(){{const n=String(usuario||"").trim();$("contaNome").textConte
 $("bSair").addEventListener("click",()=>{window.__sb.auth.signOut().finally(()=>location.reload());ses.set(null);usuario=null;$("app").classList.add("oculto");$("entrada").classList.remove("oculto");telaEntrada()});
 
 /* ---------- navegação ---------- */
+document.addEventListener("input",e=>{if(e.target.id==="oPDob"){PRECO_DOBRA=num(e.target.value);document.querySelectorAll('#itens [data-c=qtd]').forEach(q=>q.dispatchEvent(new Event("input",{bubbles:true})))}});
 let modoD=false;
+function escolheTipoOrc(){const op=[["servico","Serviço","Instalação de calhas, rufos, pingadeiras. Vira ordem de serviço."],["dobra","Dobra","O cliente traz a chapa. Cobra o metro dobrado."],["producao","Produção de material","A gente confecciona o material. Pode juntar suprimentos."]];
+  abreLista("Novo orçamento","Que tipo de orçamento?",op.map(([k,t,d])=>({t,s:d,v:"",cor:"",go:()=>{novoSub=k;novoPed=false;ir(k==="servico"?"novo":"novod")}})),"")}
 function ir(v,id){
-  if(v==="dobras"){modoD=true;v="busca"}else if(v==="busca")modoD=false;
+  if(v==="escolhaorc"){escolheTipoOrc();return}
+  if(v==="novobalcao"){novoSub="balcao";novoPed=true;v="novod"}
+  if(v==="dobras"){modoD=true;modoL="prod";v="busca"}else if(v==="pedidos"){modoD=false;modoL="ped";v="busca"}else if(v==="busca"){modoD=false;modoL="orc"}
   if(v==="novod"){modoD=true;v="novo"}else if(v==="novo"&&vista!=="busca")modoD=false;
   if((v==="det"||v==="editar")&&id){modoD=ehD(orcs.find(o=>o.id===id))}
   vista=v;
-  document.querySelectorAll("header nav button[data-v]").forEach(b=>b.setAttribute("aria-current",(b.dataset.v===v&&!(v==="busca"&&modoD))||(b.dataset.v==="busca"&&!modoD&&["novo","editar","det"].includes(v))||(b.dataset.v==="dobras"&&modoD&&["busca","novo","editar","det"].includes(v))||(b.dataset.v==="os"&&v==="osd")));
+  document.querySelectorAll("header nav button[data-v]").forEach(b=>b.setAttribute("aria-current",(b.dataset.v===v&&!(v==="busca"&&modoL!=="orc"))||(b.dataset.v==="pedidos"&&modoL==="ped"&&v==="busca")||(b.dataset.v==="busca"&&modoL==="orc"&&!modoD&&["novo","editar","det"].includes(v))||(b.dataset.v==="dobras"&&modoD&&["busca","novo","editar","det"].includes(v))||(b.dataset.v==="os"&&v==="osd")));
   $("vPainel").classList.toggle("oculto",v!=="painel");
   $("vForm").classList.toggle("oculto",v!=="novo"&&v!=="editar");
   $("vDet").classList.toggle("oculto",v!=="det");
@@ -969,7 +983,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-v]");if(b&
   if(b.closest("header nav")){const v=b.dataset.v;if(v==="busca"||v==="dobras"){$("fStatus").value="__esc";$("fBusca").value=""}if(v==="os"){osFiltro="__esc";if($("osBusca"))$("osBusca").value=""}if(v==="produtos")prModo="";if(v==="fin")finForm=null}ir(b.dataset.v);if(b.dataset.voz)$("voz").scrollIntoView({block:"center"})}});
 
 /* ---------- painel ---------- */
-$("fStatus").innerHTML='<option value="__esc" disabled>Toque aqui e escolha</option><option value="">Todos</option><option value="cot">Cotações (ainda não fechadas)</option><option value="envi">Enviados (todos)</option><option value="pend">Pendentes (aguardando cliente)</option>'+ST.map(([k,n])=>`<option value="${k}">${n}</option>`).join("");
+$("fStatus").innerHTML='<option value="__esc" disabled>Toque aqui e escolha</option><option value="">Todos</option><option value="cot">Em aberto (ainda não fechados)</option><option value="envi">Enviados (todos)</option><option value="pend">Pendentes (aguardando cliente)</option>'+ST.map(([k,n])=>`<option value="${k}">${n}</option>`).join("");
 $("fStatus").value="__esc";
 ["fBusca","fStatus","fResp","fCalh"].forEach(i=>$(i).addEventListener("input",lista));
 $("bLimparF").onclick=()=>{["fBusca","fResp","fCalh"].forEach(i=>$(i).value="");$("fStatus").value="__esc";lista();$("fBusca").focus()};
@@ -989,7 +1003,7 @@ const itProd=o=>({t:numTxt(o)+" · "+o.cliente,s:(ETAPAS[etIdx(o.etapa||"prepara
 function producao(){
   const mes=hoje().slice(0,7),nm=new Date(mes+"-15T12:00").toLocaleDateString("pt-BR",{month:"long"});
   const metros=o=>(o.itens||[]).reduce((a,i)=>a+(unid(i.unidade)==="metro"?num(i.qtd):0),0),m=v=>(v?fmtN(Math.round(v*100)/100):"0")+" m";
-  const mat=orcs.filter(o=>ehD(o)&&(o.status==="aprovado"||o.status==="finalizado"));
+  const mat=orcs.filter(o=>ehD(o)&&!o.v2&&o.sub!=="balcao"&&(!o.pedido||o.faturadoEm)&&(o.status==="aprovado"||o.status==="finalizado"));
   const doMes=k=>o=>{const t=o.etapaEm?.[k];return t&&new Date(t).toISOString().slice(0,7)===mes};
   const mt=l=>m(l.reduce((a,o)=>a+metros(o),0));
   const KG_M2=228/(60*1.2);/* bobina 0,43: 228 kg, 60 m x 1,20 m */
@@ -1017,7 +1031,7 @@ function producao(){
 function painel(){
   try{producao()}catch(e){}try{avisoBoletos()}catch(e){}
   const t=o=>calc(o).total;
-  const grupo=f=>{const l=orcs.filter(o=>!ehD(o)).filter(f);return{n:l.length,v:l.reduce((a,o)=>a+t(o),0),l}};
+  const grupo=f=>{const l=orcs.filter(o=>!ehD(o)&&!o.pedido).filter(f);return{n:l.length,v:l.reduce((a,o)=>a+t(o),0),l}};
   const g=[
     ["Lançados",grupo(()=>true),"","c-todos"],
     ["Enviados",grupo(foiEnviado),"envi","c-az"],
@@ -1027,11 +1041,11 @@ function painel(){
     ["Recusados",grupo(o=>o.status==="recusado"),"recusado","c-cz"]];
   {if(!$("fatMes").value)$("fatMes").value=hoje().slice(0,7);const mes=$("fatMes").value;fatSel();$("fatHoje").classList.toggle("oculto",mes===hoje().slice(0,7));let rec=0,recS=0,recM=0;const quem=new Set();
    orcs.forEach(o=>pags(o).forEach(g=>{if((g.em||"").startsWith(mes)){rec+=g.valor;if(ehD(o))recM+=g.valor;else recS+=g.valor;quem.add(o.id)}}));
-   const ar=orcs.filter(o=>(o.status==="aprovado"||o.status==="finalizado")&&!quitado(o));
+   const ar=orcs.filter(o=>contaVenda(o)&&!quitado(o));
    const fal=o=>Math.max(0,calc(o).total-recebido(o)),falta=ar.reduce((a,o)=>a+fal(o),0),faltaM=ar.filter(ehD).reduce((a,o)=>a+fal(o),0),so50=ar.filter(o=>recebido(o)>0).length;
    const nm=MESES[+mes.slice(5)-1]+(mes.slice(0,4)!==hoje().slice(0,4)?" de "+mes.slice(0,4):"");
    const dt=t=>t?new Date(t).toLocaleDateString("sv-SE"):"",aprovEm=o=>dt((o.historico||[]).find(h=>h.status==="aprovado")?.em||(o.status==="aprovado"||o.status==="finalizado"?o.criadoEm:0));
-   const fatEm=o=>ehD(o)?dt(o.faturadoEm):aprovEm(o);
+   const fatEm=o=>usaFat(o)?dt(o.faturadoEm):aprovEm(o);
    const fats=orcs.filter(o=>o.status!=="recusado"&&fatEm(o)),fatS=fats.filter(o=>!ehD(o)&&fatEm(o).startsWith(mes)).reduce((a,o)=>a+calc(o).total,0),fatM=fats.filter(o=>ehD(o)&&fatEm(o).startsWith(mes)).reduce((a,o)=>a+calc(o).total,0);
    const fatHoje=fats.filter(o=>fatEm(o)===hoje()).reduce((a,o)=>a+calc(o).total,0);
    $("dinheiro").innerHTML=`<div style="cursor:default" class="fat"><small>Faturado em ${nm}</small><strong>${brl(fatS+fatM)}</strong><em class="fat-desc">Tudo o que foi vendido no mês, recebido ou não: serviços aprovados e vendas de material faturadas.${mes===hoje().slice(0,7)?` <b>Hoje: ${brl(fatHoje)}</b>`:""}</em><span class="fat-div"><span>Serviços aprovados<b>${brl(fatS)}</b></span><span>Venda de material<b>${brl(fatM)}</b></span></span></div>
@@ -1040,7 +1054,7 @@ function painel(){
   {const mes=$("fatMes").value,nm=MESES[+mes.slice(5)-1];
    const recMes=o=>pags(o).filter(g=>(g.em||"").startsWith(mes)).reduce((a,g)=>a+g.valor,0);
    const pagos=orcs.filter(o=>recMes(o)>0).sort((a,b)=>recMes(b)-recMes(a));
-   const parte=orcs.filter(o=>(o.status==="aprovado"||o.status==="finalizado")&&!quitado(o)&&recebido(o)>0);
+   const parte=orcs.filter(o=>contaVenda(o)&&!quitado(o)&&recebido(o)>0);
    const L={pagos:()=>abreLista("Clientes que pagaram em "+nm,pagos.length+" cliente"+(pagos.length===1?"":"s")+" · "+brl(pagos.reduce((a,o)=>a+recMes(o),0))+" recebidos",pagos.map(o=>({...itOrc(o),s:(ehD(o)?"Venda de material":"Serviço")+(quitado(o)?" · pago tudo":" · falta "+brl(Math.max(0,calc(o).total-recebido(o)))),v:brl(recMes(o)),cor:quitado(o)?"vd":"am"})),"Ninguém pagou neste mês."),
     parte:()=>abreLista("Pagaram só uma parte",parte.length+" pedido"+(parte.length===1?"":"s")+" · faltam "+brl(parte.reduce((a,o)=>a+Math.max(0,calc(o).total-recebido(o)),0)),parte.map(o=>({...itOrc(o),s:"Já pagou "+brl(recebido(o))+" de "+brl(calc(o).total),v:"falta "+brl(Math.max(0,calc(o).total-recebido(o))),cor:"am"})),"Ninguém com pagamento parcial.")};
    $("dinheiro").querySelectorAll("[data-lp]").forEach(d=>{const f=()=>L[d.dataset.lp]();d.onclick=f;d.onkeydown=e=>{if(e.key==="Enter")f()}})}
@@ -1062,12 +1076,12 @@ function painel(){
 const semAc=t=>String(t??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
 function filtra(q,s){q=semAc(q.trim());const qd=q.replace(/\D/g,"");
   return orcs.filter(o=>{
-    if(ehD(o)!==modoD)return false;
+    if(!naLista(o))return false;
     if(q){const txt=semAc([o.numero,numTxt(o),o.tipoCliente,o.cliente,o.telefone,o.endereco,o.calheiro,...(o.itens||[]).map(i=>i.produto+" "+i.local)].join(" "));
       const tel=String(o.telefone||"").replace(/\D/g,"");
       if(!(q.split(/\s+/).every(p=>txt.includes(p))||(qd.length>=4&&tel.includes(qd))||String(o.numero)===q))return false}
     return !s||(s==="cot"?ehCot(o):s==="pend"?PEND.includes(o.status):s==="envi"?foiEnviado(o):o.status===s)})}
-function recentes(){if(vista!=="painel")return;const l=orcs.filter(o=>!ehD(o)).slice(0,5).map(itOrc),el=$("recentes");
+function recentes(){if(vista!=="painel")return;const l=orcs.filter(o=>!o.pedido&&(!ehD(o)||o.v2)).slice(0,5).map(itOrc),el=$("recentes");
   el.innerHTML=l.length?l.map((x,i)=>`<button type="button" class="jlit ${x.cor}" data-rc="${i}"><span><b>${esc(x.t)}</b><small>${esc(x.s)}</small></span><span class="jlv">${esc(x.v||"")}<small>Ver ›</small></span></button>`).join(""):`<div class="vazio">Nenhum orçamento lançado ainda.</div>`;
   el.querySelectorAll("[data-rc]").forEach(b=>b.onclick=()=>l[+b.dataset.rc].go())}
 function lista(){
@@ -1075,9 +1089,9 @@ function lista(){
   {const v=$("fCalh").value,ns=nomesCalh();
    $("fCalh").innerHTML='<option value="">Todos</option>'+ns.map(n=>`<option>${esc(n)}</option>`).join("");$("fCalh").value=ns.includes(v)?v:""}
   const atual=hoje().slice(0,7);if(mesF===null)mesF=atual;
-  const orcs=window.__orcs().filter(o=>ehD(o)===modoD);
-  $("bTit").textContent=modoD?"Produção":"Orçamentos";
-  $("bNovoL").textContent=modoD?"+ Nova venda":"+ Novo orçamento";$("bNovoL").dataset.v=modoD?"novod":"novo";$("bAudioL").dataset.v=modoD?"novod":"novo";
+  const orcs=window.__orcs().filter(naLista);
+  $("bTit").textContent=modoL==="ped"?"Pedidos de venda":modoD?"Produção":"Orçamentos";
+  $("bNovoL").textContent=modoL==="ped"?"+ Venda no balcão":modoD?"+ Nova venda":"+ Novo orçamento";$("bNovoL").dataset.v=modoL==="ped"?"novobalcao":modoD?"novod":"escolhaorc";$("bNovoL").classList.toggle("oculto",modoL==="prod");$("bAudioL").classList.toggle("oculto",modoL!=="orc");$("bAudioL").dataset.v="novo";
   $("fCalhL").classList.toggle("oculto",modoD);$("legOrc").classList.toggle("oculto",modoD);if(modoD)$("fCalh").value="";
   $("fBusca").placeholder=modoD?"Nº, cliente, telefone, tipo de cliente ou produto":"Nº, cliente, telefone, calheiro ou produto";
   const ms=[...new Set([atual,...orcs.map(o=>(o.data||"").slice(0,7)).filter(Boolean)])].sort().reverse();
@@ -1085,12 +1099,31 @@ function lista(){
   $("meses").innerHTML=ms.map(m=>{const n=orcs.filter(o=>(o.data||"").startsWith(m)).length;return`<button role="tab" aria-selected="${m===mesF}" data-m="${m}">${esc(nomeMes(m))}<small>${n}</small></button>`}).join("")+`<button role="tab" aria-selected="${mesF===""}" data-m="">Todos os meses<small>${orcs.length}</small></button>`;
   $("meses").querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{mesF=b.dataset.m;lista()});
   const q=$("fBusca").value.trim(),s0=$("fStatus").value,s=s0==="__esc"?"":s0,rp=$("fResp").value,ca=$("fCalh").value;
-  if(s0==="__esc"&&!q){$("bResumo").textContent="";$("lista").innerHTML=`<div class="vazio">Escolha o status acima (ou busque pelo nome) pra ver ${modoD?"os pedidos":"os orçamentos"}.</div>`;return}
+  if(s0==="__esc"&&!q){$("bResumo").textContent="";$("lista").innerHTML=`<div class="vazio">Escolha o status acima (ou busque pelo nome) pra ver ${modoL==="ped"?"os pedidos de venda":modoD?"a produção":"os orçamentos"}.</div>`;return}
   const l=filtra(q,s).filter(o=>(!mesF||(o.data||"").startsWith(mesF))&&(!rp||o.responsavel===rp)&&(!ca||o.calheiro===ca));
   const filtrou=q||s||rp||ca;
   $("bResumo").textContent=(mesF?nomeMes(mesF)+(mesF.slice(0,4)===atual.slice(0,4)?" de "+mesF.slice(0,4):"")+": ":"Todos os meses: ")+`${l.length} ${modoD?"orçamento"+(l.length===1?"":"s")+" de material":"orçamento"+(l.length===1?"":"s")} · ${brl(l.reduce((a,o)=>a+calc(o).total,0))}`;
   {const n=modoD?"orçamento de material":"orçamento";tabela($("lista"),l,orcs.length?(filtrou?`Nenhum ${n} encontrado com essa busca neste mês.`:`Nenhum ${n} lançado neste mês.`):modoD?"Nenhuma venda de material lançada ainda. Toque em + Nova venda.":"Nenhum orçamento lançado ainda.")}
 }
+async function gerarPedido(o){if(o.pedidoId){ir("det",o.pedidoId);return}
+  const pv=Math.max(0,...orcs.filter(x=>x.pedido).map(x=>+x.pv||0))+1,id="ped-"+Date.now().toString(36),c=calc(o);
+  const d=JSON.parse(JSON.stringify(o));["id","v2","pedidoId","faturadoEm","formaFat","pagamentosCli","entradaPaga","entradaValor","quitado","etapa","etapaEm","baixas","enviadoEm","prioridade"].forEach(k=>delete d[k]);
+  Object.assign(d,{pedido:true,pv,origem:o.id,sub:subDe(o),status:"aprovado",data:hoje(),criadoPor:usuario,criadoEm:Date.now(),historico:[{status:"aprovado",usuario,em:Date.now(),total:c.total,obs:`Pedido gerado do orçamento nº ${numTxt(o)}`}]});
+  const od={...o,status:"aprovado",pedidoId:id,historico:[...(o.historico||[]),{status:"aprovado",usuario,em:Date.now(),total:c.total,obs:`Aprovado · virou o pedido de venda PV${pv}`}]};delete od.id;
+  try{await db.doc("orcamentos/"+id).set(d);orcs.push({id,...d});await db.doc("orcamentos/"+o.id).set(od);Object.assign(o,od);
+    aviso(`Pedido de venda PV${pv} gerado.`+(d.sub==="servico"?" A ordem de serviço é criada sozinha.":" Fature o pedido para ele ir para a produção."));ir("det",id);setTimeout(()=>{try{autoOS()}catch(e){}},400)}
+  catch(e){aviso("Não foi possível gerar o pedido. Tente de novo.")}}
+function painelPedido(o,c){const lado=document.querySelector("#vDet .lado");if(!lado)return;
+  [$("cxPag"),$("cxProd")].forEach(d=>d&&(d.style.display="none"));const bf=$("bFaturar");if(bf)bf.parentElement.style.display="none";
+  const b=document.createElement("div");b.className="caixa dobra";b.style.cssText="padding:16px;border:2px solid var(--acc)";
+  if(o.pedidoId){const p=orcs.find(x=>x.id===o.pedidoId);b.innerHTML=`<h3 style="margin:0 0 6px">Virou pedido de venda</h3><p class="nota" style="margin:0 0 10px">O cliente aprovou e este orçamento gerou o pedido <b>${p?numTxt(p):""}</b>. O faturamento, os pagamentos e ${subDe(o)==="servico"?"a ordem de serviço":"a produção"} ficam no pedido.</p><button class="btn acc" id="bVerPed">Abrir o pedido de venda</button>`;lado.insertBefore(b,lado.firstChild);$("bVerPed").onclick=()=>ir("det",o.pedidoId);return}
+  if(o.status==="recusado")return;
+  b.innerHTML=`<h3 style="margin:0 0 6px">Cliente aprovou?</h3><p class="nota" style="margin:0 0 10px">O orçamento não é faturado. Quando o cliente aprovar, gere o <b>pedido de venda</b>: ${subDe(o)==="servico"?"a ordem de serviço é criada sozinha e o pedido é faturado.":"o pedido é faturado e vai para a produção."}</p><button class="btn acc" id="bGerPed">Gerar pedido de venda</button>`;
+  lado.insertBefore(b,lado.firstChild);
+  $("bGerPed").onclick=async()=>{const bt=$("bGerPed");if(!bt.dataset.ok){bt.dataset.ok=1;bt.textContent="Toque de novo para confirmar";return}bt.disabled=true;await gerarPedido(o)}}
+function marcaPedido(o){const v=$("vDet"),t=v&&v.querySelector(".topo");if(!t)return;const og=o.origem&&orcs.find(x=>x.id===o.origem);
+  const d=document.createElement("div");d.className="prod-box ok";d.style.margin="0 0 14px";d.innerHTML=`<span><b>Pedido de venda ${numTxt(o)}</b> · ${esc(SUB_NOME[subDe(o)]||"")}${og?` · gerado do orçamento nº ${esc(numTxt(og))}`:""}</span>${og?`<button class="btn sec peq" id="bVerOrcO">Ver orçamento</button>`:""}`;
+  t.after(d);if(og)$("bVerOrcO").onclick=()=>ir("det",og.id)}
 let mesF=null;window.__orcs=()=>orcs;
 function tabela(el,l,vazio){
   if(!l.length){el.innerHTML=`<div class="vazio">${esc(vazio||"Nada por aqui.")}</div>`;return}
@@ -1122,7 +1155,7 @@ function linhaItem(i={},entrada=false){
     if(!p){delete d.dataset.pu;return}
     const cd=d.querySelector("[data-c=corte]");cd.value=num(p.corte)?String(p.corte):"";
     if(num(p.corte)){delete d.dataset.pu;d.querySelector("[data-c=unidade]").value="metro";const q0=d.querySelector("[data-c=qtd]");if(!num(q0.value))q0.value="1";auto();
-      aviso(`${p.nome}: ${brl(precoMetroD(p.corte,$("oTipo").value))} o metro para ${$("oTipo").value.toLowerCase()}.`);return}
+      aviso(novoSub==="dobra"?(PRECO_DOBRA?`Dobra: ${brl(PRECO_DOBRA)} o metro.`:"Preencha o valor do metro dobrado lá em cima."):`${p.nome}: ${brl(precoMetroD(p.corte,$("oTipo").value))} o metro para ${$("oTipo").value.toLowerCase()}.`);return}
     if(!num(p.venda)){delete d.dataset.pu;const us=d.querySelector("[data-c=unidade]");if([...us.options].some(x=>x.value===p.unidade))us.value=p.unidade;aviso(`${p.nome} está sem preço de venda no cadastro. Digite o valor.`);d.querySelector("[data-c=valor]").focus();return}
     d.dataset.pu=p.venda;
     const us=d.querySelector("[data-c=unidade]");if([...us.options].some(x=>x.value===p.unidade))us.value=p.unidade;
@@ -1166,7 +1199,8 @@ function editaItem(d){const v=valItem(d),e=linhaItem(v,true);e.querySelector(".i
 $("bCancelar").onclick=()=>editando?ir("det",editando):formD?ir("dobras"):ir("painel");
 
 function abrirForm(o){
-  editando=o?o.id:null;formD=o?ehD(o):modoD;
+  editando=o?o.id:null;formD=o?ehD(o):modoD;if(o){novoSub=subDe(o);novoPed=!!o.pedido}else if(!novoSub)novoSub=formD?"producao":"servico";
+  {const sb=$("oSubD");if(sb){sb.textContent=SUB_NOME[novoSub]||"";sb.parentElement.classList.toggle("oculto",!SUB_NOME[novoSub])}const pdL=$("oPDobL");if(pdL){pdL.classList.toggle("oculto",novoSub!=="dobra");$("oPDob").value=PRECO_DOBRA?fmtV(PRECO_DOBRA):""}}
   $("fTitulo").textContent=formD?(o?`Editar venda de material nº ${numTxt(o)}`:"Nova venda de material"):(o?`Editar orçamento nº ${o.numero}`:"Novo orçamento");
   $("oCalhL").classList.toggle("oculto",formD);$("oTipoL").classList.toggle("oculto",!formD);
   $("oTipo").innerHTML=[...TIPOS_CLI,...(o?.tipoCliente&&!TIPOS_CLI.includes(o.tipoCliente)?[o.tipoCliente]:[])].map(t=>`<option>${esc(t)}</option>`).join("");$("oTipo").value=o?.tipoCliente||"Dono de casa";tipoDica();
@@ -1462,6 +1496,7 @@ $("fOrc").addEventListener("submit",async e=>{
   $("bSalvar").disabled=true;
   try{
     let id=editando,doc;const eraNovo=!editando;
+    if(novoSub==="dobra"&&$("oPDob")){const pd=num($("oPDob").value);if(pd>0&&pd!==window.__pdSalvo){window.__pdSalvo=pd;PRECO_DOBRA=pd;try{await db.doc("config/precos").set({fator:FATOR,fatorCusto:FATOR_CUSTO,fatorProf:FATOR_PROF,pctFinal:PCT_FINAL,precoDobra:pd,atualizadoEm:Date.now(),usuario})}catch(e){}}}
     if(id){
       const ant=orcs.find(o=>o.id===id);
       doc={...ant,...f,total,atualizadoEm:Date.now()};
@@ -1469,16 +1504,18 @@ $("fOrc").addEventListener("submit",async e=>{
     }else{
       const numero=Math.max(0,...orcs.filter(o=>ehD(o)===ehD(f)).map(o=>+o.numero||0))+1;
       id="orc-"+Date.now().toString(36);
-      doc={...f,numero,total,status:"rascunho",criadoPor:usuario,criadoEm:Date.now(),historico:[{status:"rascunho",usuario,em:Date.now(),total,obs:ehD(f)?"Orçamento de material lançado":"Orçamento lançado"}]};
+      const ext=novoPed?{pedido:true,pv:Math.max(0,...orcs.filter(x=>x.pedido).map(x=>+x.pv||0))+1,sub:novoSub}:{v2:true,sub:novoSub};
+      doc={...f,...ext,numero,total,status:novoPed?"aprovado":"rascunho",criadoPor:usuario,criadoEm:Date.now(),historico:[{status:"rascunho",usuario,em:Date.now(),total,obs:ehD(f)?"Orçamento de material lançado":"Orçamento lançado"}]};
     }
     delete doc.id;
     await db.doc("orcamentos/"+id).set(doc);
-    aviso(editando?"Orçamento atualizado.":ehD(doc)?`Venda de material nº M${doc.numero} lançada.`:`Orçamento nº ${doc.numero} lançado.`);
+    aviso(editando?"Atualizado.":doc.pedido?`Pedido de venda nº PV${doc.pv} lançado.`:`Orçamento nº ${numTxt(doc)} lançado (${(SUB_NOME[doc.sub]||"").toLowerCase()}).`);
     const novo={id,...doc};const k=orcs.findIndex(o=>o.id===id);k<0?orcs.push(novo):orcs[k]=novo;
     const pdf=porVoz;
     ir("det",id);
     if(pdf){mostraZap();gerarPDF(novo)}
-    if(eraNovo&&ehD(novo)&&!novo.interno)setTimeout(()=>abreFaturar(novo,calc(novo),"Deseja faturar agora? (se não, ele fica como cotação)"),300);
+    if(eraNovo&&novo.pedido)setTimeout(()=>abreFaturar(novo,calc(novo),"Faturar esta venda agora?"),300);
+    if(eraNovo){novoSub="";novoPed=false}
   }catch(err){$("oErr").textContent="Não foi possível salvar. Verifique a conexão e tente de novo."}
   $("bSalvar").disabled=false;
 });
@@ -1513,7 +1550,7 @@ function detalhe(){
     </tbody></table>
     ${o.pagamento||o.observacoes?`<div class="textos">${o.pagamento?`<div><b>Forma de pagamento</b><p>${esc(o.pagamento)}</p></div>`:""}${o.observacoes?`<div><b>Observações</b><p>${esc(o.observacoes)}</p></div>`:""}</div>`:""}
     ${o.interno?`<div class="prod-box ok" style="margin-top:14px"><span><b>Material de obra</b> (não é venda): ${esc(o.observacoes||"")}</span>${o.origemOrc?`<button class="btn sec peq" data-vorig="${esc(o.origemOrc)}">Ver orçamento</button>`:""}</div>`:""}
-    ${ehD(o)&&!o.interno&&o.status!=="recusado"&&!o.faturadoEm?`<div style="border:2px solid var(--acc);border-radius:10px;padding:12px 14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:14px 0 0;background:light-dark(#fff7f1,#3a2a1e)"><span style="flex:1 1 220px"><b>Cliente fechou?</b> Fature o pedido e diga como ele pagou.</span><button class="btn acc" id="bFaturar">Faturar pedido</button></div>`:ehD(o)&&o.faturadoEm?`<p class="nota" style="margin:12px 0 0">Pedido faturado em ${new Date(o.faturadoEm).toLocaleDateString("pt-BR")}${o.formaFat?" · "+esc(o.formaFat):""}.</p>`:""}
+    ${(ehD(o)||o.pedido)&&!o.v2&&!o.interno&&o.status!=="recusado"&&!o.faturadoEm?`<div style="border:2px solid var(--acc);border-radius:10px;padding:12px 14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:14px 0 0;background:light-dark(#fff7f1,#3a2a1e)"><span style="flex:1 1 220px"><b>Cliente fechou?</b> Fature o pedido e diga como ele pagou.</span><button class="btn acc" id="bFaturar">Faturar pedido</button></div>`:(ehD(o)||o.pedido)&&o.faturadoEm?`<p class="nota" style="margin:12px 0 0">Pedido faturado em ${new Date(o.faturadoEm).toLocaleDateString("pt-BR")}${o.formaFat?" · "+esc(o.formaFat):""}.</p>`:""}
     ${caixaProducao(o)}${lucroMat(o,c)}
     <div class="acoes"><button class="btn sec" id="bEditar">${ehD(o)?"Editar dobra":"Editar orçamento"}</button>${o.interno?"":`<button class="btn sec" id="bDuplicar">Duplicar ${ehD(o)?"pedido":"orçamento"}</button>`}<button class="btn sec" id="bVer">Visualizar PDF</button><button class="btn acc" id="bPdf">Baixar PDF</button></div>
    </div>
@@ -1637,11 +1674,14 @@ function detalhe(){
       if(apr)apr.style.display="none";
       const trava=(txt)=>{const d=document.createElement("div");d.className="caixa dobra";d.style.cssText="padding:14px 16px;opacity:.75";d.innerHTML=txt;return d};
       num_(zap,fat?1:2);num_(desc,fat?2:3);num_(pag,fat?3:4);
-      if(!fat){[pag,prod].forEach(d=>d&&(d.style.display="none"));if(zap)zap.open=true;
+      if(o.v2&&!o.pedido)[pag,prod].forEach(d=>d&&(d.style.display="none"));
+      if(!fat&&!o.v2){[pag,prod].forEach(d=>d&&(d.style.display="none"));if(zap)zap.open=true;
         const b=document.createElement("div");b.className="caixa dobra";b.style.cssText="padding:16px;border:2px solid var(--acc)";
-        b.innerHTML=`<h3 style="margin:0 0 6px"><span class="passo">1</span>Cotação</h3><p class="nota" style="margin:0 0 10px">Este pedido ainda é uma <b>cotação</b>: não conta no caixa e não vai para a produção. Pode mandar pelo WhatsApp e negociar à vontade. Quando o cliente fechar, toque em Faturar.</p><button class="btn acc" id="bFat1">Faturar pedido</button>`;
+        b.innerHTML=`<h3 style="margin:0 0 6px"><span class="passo">1</span>${o.pedido?"Pedido aguardando faturamento":"Venda ainda não faturada"}</h3><p class="nota" style="margin:0 0 10px">${o.sub==="balcao"?"Ao faturar, os produtos saem do estoque.":"Não conta no caixa e não vai para a produção até faturar. Pode mandar pelo WhatsApp e negociar à vontade."}</p><button class="btn acc" id="bFat1">Faturar pedido</button>`;
         lado.insertBefore(b,lado.firstChild);$("bFat1").onclick=()=>abreFaturar(o,c)}
     }}
+  if(o.v2&&!o.pedido)painelPedido(o,c);
+  if(o.pedido)marcaPedido(o);
   v.querySelectorAll("[data-enc]").forEach(b=>b.onclick=()=>abreEncaminhar(o,osDe(o)));v.querySelectorAll("[data-vorig]").forEach(b=>b.onclick=()=>ir("det",b.dataset.vorig));v.querySelectorAll("[data-vprod]").forEach(b=>b.onclick=()=>ir("det",b.dataset.vprod));
   $("bSt").onclick=async()=>{
     let s=$("dSt").value;const virouEnv=s==="enviado";if(virouEnv)s="aguardando_cliente";const ex=$("dExec").value,hr=ex?$("dHora").value:"",mudouEx=ex!==(o.execucao||"")||hr!==(o.horaExec||"");
@@ -1651,9 +1691,9 @@ function detalhe(){
     if(virouEnv)obs=["Enviado ao cliente · aguardando aprovação",obs].filter(Boolean).join(" · ");
     const doc={...o,status:s,execucao:ex,horaExec:hr,...(virouEnv?{enviadoEm:Date.now()}:{}),historico:[...(o.historico||[]),{status:s,usuario,em:Date.now(),total:c.total,obs}]};delete doc.id;
     $("bSt").disabled=true;
-    try{let mv="";if(ehD(o)){const novo={};if(s==="finalizado"||(s==="aprovado"&&etIdx(o.etapa)>=2))(o.itens||[]).forEach(i=>{const p=achaProd(i.produto);if(p&&num(i.qtd))novo[p.id]=Math.round(((novo[p.id]||0)+num(i.qtd))*1000)/1000});
+    try{let mv="";if(ehD(o)&&!o.v2){const novo={};if(s==="finalizado"||(s==="aprovado"&&etIdx(o.etapa)>=2))(o.itens||[]).forEach(i=>{const p=achaProd(i.produto);if(p&&num(i.qtd))novo[p.id]=Math.round(((novo[p.id]||0)+num(i.qtd))*1000)/1000});
         mv=await aplicaBaixas(o.baixas||{},novo,dif=>`${dif>0?"vendido na":"devolvido da"} venda de material nº ${numTxt(o)} · ${o.cliente||""}`);doc.baixas=novo}
-      await db.doc("orcamentos/"+o.id).set(doc);Object.assign(o,doc);if(mv){aviso("Status atualizado: "+NOME[s]+". "+mv);detalhe();return}aviso(mudouEx&&ex?`Salvo. Execução em ${dataBR(ex)}${hr?" às "+hr:""}, já está na agenda.`:"Status atualizado: "+NOME[s]);detalhe()}
+      await db.doc("orcamentos/"+o.id).set(doc);Object.assign(o,doc);if(o.v2&&!o.pedido&&s==="aprovado"&&!o.pedidoId){await gerarPedido(o);return}if(mv){aviso("Status atualizado: "+NOME[s]+". "+mv);detalhe();return}aviso(mudouEx&&ex?`Salvo. Execução em ${dataBR(ex)}${hr?" às "+hr:""}, já está na agenda.`:"Status atualizado: "+NOME[s]);detalhe()}
     catch(e){aviso("Não foi possível salvar. Tente de novo.");$("bSt").disabled=false}
   };
 }
@@ -1940,9 +1980,9 @@ function comissoes(){
   if(!$("kMes").value)$("kMes").value=hoje().slice(0,7);
   {const v=$("kCalh").value;opcoesFiltro("kCalh",v)}
   const mes=$("kMes").value,ca=$("kCalh").value,sit=$("kSit").value;
-  const l=orcs.filter(o=>o.calheiro&&(o.status==="aprovado"||o.status==="finalizado")&&(!mes||(o.execucao||o.data||"").startsWith(mes))&&(!ca||o.calheiro===ca)&&(!sit||(sit==="pago"?o.comissaoPaga:!o.comissaoPaga)))
+  const l=orcs.filter(o=>o.calheiro&&!o.v2&&(o.status==="aprovado"||o.status==="finalizado")&&(!mes||(o.execucao||o.data||"").startsWith(mes))&&(!ca||o.calheiro===ca)&&(!sit||(sit==="pago"?o.comissaoPaga:!o.comissaoPaga)))
     .sort((a,b)=>a.calheiro.localeCompare(b.calheiro,"pt-BR")||((a.execucao||a.data)<(b.execucao||b.data)?-1:1));
-  const base=orcs.filter(o=>o.calheiro&&(o.status==="aprovado"||o.status==="finalizado")&&(!mes||(o.execucao||o.data||"").startsWith(mes))&&(!ca||o.calheiro===ca));
+  const base=orcs.filter(o=>o.calheiro&&!o.v2&&(o.status==="aprovado"||o.status==="finalizado")&&(!mes||(o.execucao||o.data||"").startsWith(mes))&&(!ca||o.calheiro===ca));
   const ap=base.filter(o=>!o.comissaoPaga),pg=base.filter(o=>o.comissaoPaga),sm=a=>a.reduce((s,o)=>s+comissao(o),0);
   $("kResumo").innerHTML=base.length?`<div class="cartoes dinheiro">
     <div style="cursor:default" class="dest c-am"><small>A pagar</small><strong>${brl(sm(ap))}</strong><em>${ap.length} serviço${ap.length===1?"":"s"}</em></div>
@@ -2011,7 +2051,7 @@ function abreEncaminhar(o,os){const its=(o.itens||[]).map((i,k)=>({...i,k,usar:e
     catch(e){$("jpErr").textContent="Não foi possível salvar. Tente de novo."}
     $("jpOk").disabled=false};
   $("janelaProd").classList.remove("oculto")}
-const caixaProducao=o=>{if(ehD(o)||!(o.status==="aprovado"||o.status==="finalizado"))return"";const pr=o.producaoId&&orcs.find(x=>x.id===o.producaoId);
+const caixaProducao=o=>{if(ehD(o)||o.v2||!(o.status==="aprovado"||o.status==="finalizado"))return"";const pr=o.producaoId&&orcs.find(x=>x.id===o.producaoId);
   return pr?`<div class="prod-box ok"><span><b>Material na produção:</b> M${esc(pr.numero)} · ${esc(ETAPAS[etIdx(pr.etapa)]?.[1]||"Preparando")}</span><button class="btn sec peq" data-vprod="${esc(pr.id)}">Ver na produção</button></div>`
     :`<div class="prod-box"><span><b>Vai precisar dobrar material?</b> Mande as calhas, rufos, condutores e saídas desta obra para a produção.</span><button class="btn acc" data-enc="1">Encaminhar para produção</button></div>`};
 function abreFaturar(o,c,tit){$("jfaTit").textContent=tit||"Faturar pedido";const falta=Math.max(0,c.total-recebido(o));
@@ -2026,11 +2066,13 @@ function abreFaturar(o,c,tit){$("jfaTit").textContent=tit||"Faturar pedido";cons
     if(!pz&&!(v>0)){$("jfaErr").textContent="Digite o valor recebido, ou escolha “A prazo”.";return}
     if(v>falta+0.005){$("jfaErr").textContent=`O valor passa do total que falta (${brl(falta)}).`;return}
     const l=[...pags(o),...(v>0?[{valor:v,em:d,forma:fm}]:[])],rest=Math.max(0,c.total-l.reduce((a,g)=>a+g.valor,0));
-    const st=o.status==="finalizado"?"finalizado":"aprovado";
-    const doc={...o,status:st,faturadoEm:Date.now(),formaFat:fm,pagamentosCli:l,entradaPaga:"",entradaValor:0,quitado:"",etapa:o.etapa||"preparando",etapaEm:{...(o.etapaEm||{}),...(o.etapa?{}:{preparando:Date.now()})},
+    const bal=o.sub==="balcao",st=bal||o.status==="finalizado"?"finalizado":"aprovado";
+    const doc={...o,status:st,faturadoEm:Date.now(),formaFat:fm,pagamentosCli:l,entradaPaga:"",entradaValor:0,quitado:"",etapa:bal?"retirado":o.etapa||"preparando",etapaEm:{...(o.etapaEm||{}),...(bal?{retirado:Date.now()}:o.etapa?{}:{preparando:Date.now()})},
       historico:[...(o.historico||[]),{status:st,usuario,em:Date.now(),total:c.total,obs:`Pedido faturado · ${fm}${v>0?" · recebido "+brl(v):""}${rest>0.005?" · falta "+brl(rest):" · quitado"}`}]};delete doc.id;
     $("jfaOk").disabled=true;
     try{await db.doc("orcamentos/"+o.id).set(doc);Object.assign(o,doc);$("janelaFat").classList.add("oculto");if(v>0)reciboOferta=o.id;
+      if(bal){const novo={};(o.itens||[]).forEach(it=>{const p=achaProd(it.produto);if(p&&num(it.qtd))novo[p.id]=Math.round(((novo[p.id]||0)+num(it.qtd))*1000)/1000});
+        try{await aplicaBaixas(o.baixas||{},novo,dif=>`${dif>0?"vendido no balcão":"devolvido"} · pedido ${numTxt(o)} · ${o.cliente||""}`);o.baixas=novo;const d2={...o};delete d2.id;await db.doc("orcamentos/"+o.id).set(d2)}catch(e){}}
       aviso(`Pedido faturado (${fm}).${rest>0.005?" Falta receber "+brl(rest)+".":" Quitado."}`);detalhe();
       setTimeout(()=>{const cx=$("cxPag");if(cx&&v>0){cx.open=true;cx.scrollIntoView({behavior:"smooth",block:"start"})}},120)}
     catch(e){$("jfaErr").textContent="Não foi possível salvar. Tente de novo."}
@@ -2185,7 +2227,7 @@ async function garanteOS(o){let os=osDe(o);if(os)return os;
   os={id,...d};ordens.push(os);await db.doc("ordens/"+id).set(d);return os}
 let autoRodando=false;
 async function autoOS(){if(!ordensOk||!orcsOk||!db||autoRodando)return;autoRodando=true;
-  try{for(const o of [...orcs].sort((x,y)=>(x.numero||0)-(y.numero||0))){if(!ehD(o)&&(o.status==="aprovado"||o.status==="finalizado")&&!osDe(o)){await garanteOS(o);aviso(`Ordem de serviço criada para ${o.cliente}.`)}}}catch(e){}
+  try{for(const o of [...orcs].sort((x,y)=>(x.numero||0)-(y.numero||0))){if(!ehD(o)&&!o.v2&&!o.interno&&(o.status==="aprovado"||o.status==="finalizado")&&!osDe(o)){await garanteOS(o);aviso(`Ordem de serviço criada para ${o.cliente}.`)}}}catch(e){}
   autoRodando=false;if(vista==="os")listaOS()}
 let osMes=null;
 const osMesDe=os=>{const d=new Date(os.criadoEm||Date.now());return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")};
@@ -2376,7 +2418,7 @@ const REL={
    const f=l.filter(x=>!sub||x.tipo===sub).sort((a,b)=>a.g.em<b.g.em?-1:1);const soma=a=>a.reduce((s,x)=>s+x.g.valor,0);
    const ent=l.filter(x=>x.tipo==="entrada"),res=l.filter(x=>x.tipo==="restante");
    const quit=new Set(l.filter(x=>quitado(x.o)).map(x=>x.o.id)).size;
-   const ar=orcs.filter(o=>(o.status==="aprovado"||o.status==="finalizado")&&!quitado(o));
+   const ar=orcs.filter(o=>contaVenda(o)&&!quitado(o));
    const arv=ar.reduce((a,o)=>a+Math.max(0,calc(o).total-recebido(o)),0);
    return{dest:[["Recebido",brl(soma(l)),"pos"],["Entradas recebidas",`${ent.length} · ${brl(soma(ent))}`,""],["Ainda a receber",brl(arv),"neg"]],
     resumo:[["Total recebido",brl(soma(l))],["Entradas recebidas",`${ent.length} · ${brl(soma(ent))}`],["Restantes recebidos",`${res.length} · ${brl(soma(res))}`],["Clientes que já pagaram 100%",String(quit)],["Ainda a receber (todos os aprovados)",brl(ar.reduce((a,o)=>a+Math.max(0,calc(o).total-recebido(o)),0))]],
@@ -2385,7 +2427,7 @@ const REL={
     total:["","","Total","",brl(soma(f)),""]}}},
  comissoes:{nome:"Comissões",
   sub:[["","Todas"],["pago","Só pagas"],["apagar","Só a pagar"]],
-  gerar(m,sub){const l=orcs.filter(o=>o.calheiro&&(o.status==="aprovado"||o.status==="finalizado")&&(!m||(o.execucao||o.data||"").startsWith(m))&&(!sub||(sub==="pago"?o.comissaoPaga:!o.comissaoPaga))).sort((a,b)=>a.calheiro.localeCompare(b.calheiro,"pt-BR")||((a.execucao||a.data)<(b.execucao||b.data)?-1:1));
+  gerar(m,sub){const l=orcs.filter(o=>o.calheiro&&!o.v2&&(o.status==="aprovado"||o.status==="finalizado")&&(!m||(o.execucao||o.data||"").startsWith(m))&&(!sub||(sub==="pago"?o.comissaoPaga:!o.comissaoPaga))).sort((a,b)=>a.calheiro.localeCompare(b.calheiro,"pt-BR")||((a.execucao||a.data)<(b.execucao||b.data)?-1:1));
    const g={};l.forEach(o=>{const x=g[o.calheiro]=g[o.calheiro]||{c:0,p:0,n:0};x.n++;x.c+=comissao(o);if(o.comissaoPaga)x.p+=comissao(o)});
    const tc=l.reduce((a,o)=>a+comissao(o),0),tp=l.filter(o=>o.comissaoPaga).reduce((a,o)=>a+comissao(o),0);
    return{dest:[["Comissões",brl(tc),""],["Pagas",brl(tp),"pos"],["A pagar",brl(tc-tp),tc-tp>0?"neg":""]],tela:[0,2,3,6,7],
@@ -2421,7 +2463,7 @@ const REL={
 
 /* ---------- relatórios novos ---------- */
 const _d=t=>t?new Date(t).toLocaleDateString("sv-SE"):"";
-const dataFat=o=>ehD(o)?_d(o.faturadoEm):_d((o.historico||[]).find(h=>h.status==="aprovado")?.em||(o.status==="aprovado"||o.status==="finalizado"?o.criadoEm:0));
+const dataFat=o=>usaFat(o)?_d(o.faturadoEm):_d((o.historico||[]).find(h=>h.status==="aprovado")?.em||(o.status==="aprovado"||o.status==="finalizado"?o.criadoEm:0));
 const vendas=()=>orcs.filter(o=>!o.interno&&o.status!=="recusado"&&dataFat(o));
 const metrosO=o=>(o.itens||[]).reduce((a,i)=>a+(unid(i.unidade)==="metro"?num(i.qtd):0),0);
 const mTxt=v=>(fmtN(Math.round(v*100)/100)||"0")+" m";
@@ -2453,7 +2495,7 @@ Object.assign(REL,{
     nota:"“Não informada” são pagamentos lançados antes de existir o campo forma de pagamento."}}},
  producao:{nome:"Produção",grupo:"Produção",desc:"Fichas da produção e em que etapa cada uma está, com os metros dobrados.",
   sub:[["","Todas"],["aberto","Ainda não prontas"],["pronto","Prontas, esperando sair"],["saiu","Retiradas ou entregues"]],
-  gerar(m,sub){const ix=o=>etIdx(o.etapa||"preparando");const l=orcs.filter(o=>ehD(o)&&(o.status==="aprovado"||o.status==="finalizado")&&(!m||(o.data||"").startsWith(m)||Object.values(o.etapaEm||{}).some(t=>_d(t).startsWith(m))))
+  gerar(m,sub){const ix=o=>etIdx(o.etapa||"preparando");const l=orcs.filter(o=>ehD(o)&&!o.v2&&o.sub!=="balcao"&&(!o.pedido||o.faturadoEm)&&(o.status==="aprovado"||o.status==="finalizado")&&(!m||(o.data||"").startsWith(m)||Object.values(o.etapaEm||{}).some(t=>_d(t).startsWith(m))))
      .filter(o=>!sub||(sub==="aberto"?ix(o)<2:sub==="pronto"?ix(o)===2:ix(o)>=3)).sort((a,b)=>(a.numero||0)-(b.numero||0));
    const mt=l.reduce((a,o)=>a+metrosO(o),0),ok=l.filter(o=>ix(o)>=2),mok=ok.reduce((a,o)=>a+metrosO(o),0);
    return{dest:[["Fichas",String(l.length),""],["Metros no total",mTxt(mt),""],["Metros já produzidos",mTxt(mok),"pos"]],
@@ -2503,7 +2545,7 @@ const addMes=(d,n)=>{const x=new Date(d+"T12:00"),dia=x.getDate();x.setDate(1);x
 const stConta=c=>c.status==="pago"?"pago":c.status==="cancelado"?"cancelado":c.vencimento<hoje()?"vencida":c.vencimento===hoje()?"hoje":"aberto";
 const ehAberta=c=>c.status!=="pago"&&c.status!=="cancelado";
 const saldoVenda=o=>Math.max(0,calc(o).total-recebido(o));
-const aReceber=()=>orcs.filter(o=>!o.interno&&o.status!=="recusado"&&(ehD(o)?o.faturadoEm:(o.status==="aprovado"||o.status==="finalizado"))&&saldoVenda(o)>0.005);
+const aReceber=()=>orcs.filter(o=>!o.interno&&o.status!=="recusado"&&(usaFat(o)?o.faturadoEm:(o.status==="aprovado"||o.status==="finalizado"))&&saldoVenda(o)>0.005);
 function financeiro(){if(vista!=="fin")return;
   document.querySelectorAll("#vFin [data-fa]").forEach(b=>{b.setAttribute("aria-selected",b.dataset.fa===finAba);b.onclick=()=>{finAba=b.dataset.fa;finForm=null;financeiro()}});
   const ab=contasP.filter(ehAberta),venc=ab.filter(c=>c.vencimento<hoje());
@@ -2648,7 +2690,7 @@ function pesDe(tipo){
   if(tipo==="cli")return[...clientes().values()].map(c=>{const r=cliCad.find(x=>semAc(x.nome||"")===semAc(c.nome));return{...c,...(r||{}),nome:r?r.nome:c.nome,cad:!!r}});
   const m=new Map();forCad.forEach(f=>m.set(semAc(f.nome||""),{...f,cad:true}));
   [...compras,...contasP].forEach(c=>{const n=String(c.fornecedor||"").trim();if(n&&!m.has(semAc(n)))m.set(semAc(n),{nome:n,cad:false})});return[...m.values()]}
-const vendaOk=o=>!o.interno&&o.status!=="recusado"&&(ehD(o)?!!o.faturadoEm:(o.status==="aprovado"||o.status==="finalizado"));
+const vendaOk=contaVenda;
 function resumoCli(nome){const k=semAc(nome),os=orcs.filter(o=>semAc(o.cliente||"")===k).sort((a,b)=>(b.criadoEm||0)-(a.criadoEm||0)),ok=os.filter(vendaOk);
   return{os,total:ok.reduce((a,o)=>a+calc(o).total,0),deve:ok.reduce((a,o)=>a+saldoVenda(o),0)}}
 function resumoFor(nome){const k=semAc(nome),cs=compras.filter(c=>semAc(c.fornecedor||"")===k).sort((a,b)=>a.data<b.data?1:-1),ab=contasP.filter(c=>semAc(c.fornecedor||"")===k&&ehAberta(c));
@@ -2907,7 +2949,7 @@ function simular(){const c=num($("pCorte").value),m=num($("pMetros").value);
   $("pSimT").textContent=m?`Corte ${fmtN(c)} · ${fmtN(m)} m`:`Corte ${fmtN(c)} · metro`;$("pSim").textContent=brl(m?precoCorte(c,m):precoMetro(c))}
 ["pCorte","pMetros"].forEach(i=>$(i).addEventListener("input",simular));
 $("bFator").onclick=async()=>{const f=num($("pFator").value),fc=num($("pFatorC").value),fp=num($("pFatorP").value)||0.65,pf=num($("pPctF").value)||50;if(!(f>0)){aviso("Informe um fator de venda maior que zero.");return}
-  try{await db.doc("config/precos").set({fator:f,fatorCusto:fc,fatorProf:fp,pctFinal:pf,atualizadoEm:Date.now(),usuario});FATOR=f;FATOR_CUSTO=fc;FATOR_PROF=fp;PCT_FINAL=pf;precos();aviso("Fatores salvos.")}catch(e){aviso("Não foi possível salvar.")}};
+  try{await db.doc("config/precos").set({fator:f,fatorCusto:fc,fatorProf:fp,pctFinal:pf,precoDobra:PRECO_DOBRA,atualizadoEm:Date.now(),usuario});FATOR=f;FATOR_CUSTO=fc;FATOR_PROF=fp;PCT_FINAL=pf;precos();aviso("Fatores salvos.")}catch(e){aviso("Não foi possível salvar.")}};
 
 /* ---------- banco de dados ---------- */
 (async()=>{
@@ -2935,7 +2977,7 @@ $("bFator").onclick=async()=>{const f=num($("pFator").value),fc=num($("pFatorC")
   db.collection("calheiros").onSnapshot(s=>{calheiros=s.docs.map(d=>({id:d.id,...d.data()}));
     if(vista==="calheiros")cadastro();if(vista==="agenda")agenda();if(vista==="comissoes")comissoes();if(vista==="busca")lista();
     if((vista==="novo"||vista==="editar")&&document.activeElement!==$("oCalh"))opcoesCalh($("oCalh"),$("oCalh").value)});
-  db.doc("config/precos").onSnapshot(s=>{if(s.exists){if(num(s.data().fator)>0)FATOR=num(s.data().fator);if(s.data().fatorCusto!=null&&s.data().fatorCusto!=="")FATOR_CUSTO=num(s.data().fatorCusto);if(num(s.data().fatorProf)>0)FATOR_PROF=num(s.data().fatorProf);if(num(s.data().pctFinal)>0)PCT_FINAL=num(s.data().pctFinal);if(vista==="precos")precos();if(vista==="osd")detalheOS();if(vista==="os")listaOS()}});
+  db.doc("config/precos").onSnapshot(s=>{if(s.exists){if(num(s.data().precoDobra)>0)PRECO_DOBRA=num(s.data().precoDobra);if(num(s.data().fator)>0)FATOR=num(s.data().fator);if(s.data().fatorCusto!=null&&s.data().fatorCusto!=="")FATOR_CUSTO=num(s.data().fatorCusto);if(num(s.data().fatorProf)>0)FATOR_PROF=num(s.data().fatorProf);if(num(s.data().pctFinal)>0)PCT_FINAL=num(s.data().pctFinal);if(vista==="precos")precos();if(vista==="osd")detalheOS();if(vista==="os")listaOS()}});
   db.collection("ordens").onSnapshot(s=>{if(s.metadata?.fromCache&&!s.docs.length)return;ordens=s.docs.map(d=>({id:d.id,...d.data()}));ordensOk=true;autoOS();
     if(vista==="os")listaOS();if(vista==="osd"&&!document.activeElement?.closest("#vOS"))detalheOS();if(vista==="painel")painel();if(vista==="agenda")agenda()});
   db.collection("orcamentos").onSnapshot(s=>{
