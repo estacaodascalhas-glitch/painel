@@ -2970,11 +2970,32 @@ document.querySelectorAll("[data-cad]").forEach(b=>b.onclick=()=>{const k=b.data
   else if(k==="l-orc")ir("busca");else if(k==="l-ped")ir("pedidos");else if(k==="l-prod")ir("dobras");
   else if(k==="cliente")formPes("cli");else if(k==="lcliente"){pesTipo="cli";ir("pes")}
   else if(k==="fornecedor")formPes("for");else if(k==="lfornecedor"){pesTipo="for";ir("pes")}});
-function finReceber(){const el=$("finCorpo"),l=aReceber().sort((a,b)=>(a.faturadoEm||a.criadoEm||0)-(b.faturadoEm||b.criadoEm||0)),tot=l.reduce((a,o)=>a+saldoVenda(o),0);
-  el.innerHTML=`<div class="fin-tot"><div><small>Total a receber</small><b>${brl(tot)}</b></div><div><small>Serviços</small><b>${brl(l.filter(o=>!ehD(o)).reduce((a,o)=>a+saldoVenda(o),0))}</b></div><div><small>Venda de material</small><b>${brl(l.filter(ehD).reduce((a,o)=>a+saldoVenda(o),0))}</b></div></div>
-   <p class="nota" style="margin:0 0 12px">Toque no pedido para abrir e registrar o recebimento.</p>
-   <div class="jllista">${l.length?l.map((o,i)=>`<button type="button" class="jlit ${recebido(o)>0?"am":"vm"}" data-rcb="${i}"><span><b>Nº ${esc(numTxt(o))} · ${esc(o.cliente)}</b><small>${ehD(o)?"Venda de material":"Serviço"} · total ${brl(calc(o).total)}${recebido(o)>0?` · já pagou ${brl(recebido(o))}`:" · nada recebido"}${o.telefone?" · "+esc(o.telefone):""}</small></span><span class="jlv">falta ${brl(saldoVenda(o))}<small>Ver ›</small></span></button>`).join(""):`<div class="vazio">Ninguém devendo. 👍</div>`}</div>`;
-  el.querySelectorAll("[data-rcb]").forEach(b=>b.onclick=()=>ir("det",l[+b.dataset.rcb].id))}
+var frTxt="",frTipo="",frSit="",frDe="",frAte="";
+function finReceber(){const el=$("finCorpo"),todos=aReceber().sort((a,b)=>(a.faturadoEm||a.criadoEm||0)-(b.faturadoEm||b.criadoEm||0));
+  const dIso=o=>{const t=o.faturadoEm||o.criadoEm;return t?new Date(t-new Date(t).getTimezoneOffset()*60000).toISOString().slice(0,10):""};
+  const semAc=x=>String(x||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+  const filtra=()=>{const q=semAc(frTxt.trim());return todos.filter(o=>{if(q&&!semAc([o.cliente,numTxt(o),o.telefone,o.responsavel].join(" ")).includes(q))return false;
+    if(frTipo==="serv"&&ehD(o))return false;if(frTipo==="mat"&&!ehD(o))return false;
+    if(frSit==="nada"&&recebido(o)>0)return false;if(frSit==="parcial"&&!(recebido(o)>0))return false;
+    const d=dIso(o);if(frDe&&d<frDe)return false;if(frAte&&d>frAte)return false;return true})};
+  const temF=()=>frTxt||frTipo||frSit||frDe||frAte;
+  el.innerHTML=`<div id="frTot"></div>
+   <div class="filtros" style="margin:0 0 12px"><label style="flex:2 1 220px">Buscar<input id="frTxt" value="${esc(frTxt)}" placeholder="Cliente, nº do pedido ou telefone" autocomplete="off"></label>
+   <label>Tipo<select id="frTipo"><option value="">Todos</option><option value="serv"${frTipo==="serv"?" selected":""}>Serviço</option><option value="mat"${frTipo==="mat"?" selected":""}>Venda de material</option></select></label>
+   <label>Situação<select id="frSit"><option value="">Todas</option><option value="nada"${frSit==="nada"?" selected":""}>Nada recebido</option><option value="parcial"${frSit==="parcial"?" selected":""}>Pagou uma parte</option></select></label>
+   <label>Faturado de<input type="date" id="frDe" value="${frDe}"></label><label>até<input type="date" id="frAte" value="${frAte}"></label>
+   <button type="button" class="btn sec peq" id="frLimpa" style="align-self:end">Limpar</button></div>
+   <p class="nota" style="margin:0 0 12px">Toque no pedido para abrir e registrar o recebimento.</p><div class="jllista" id="frLista"></div>`;
+  const desenha=()=>{const l=filtra(),tot=l.reduce((a,o)=>a+saldoVenda(o),0);
+    $("frTot").innerHTML=`<div class="fin-tot"><div><small>${temF()?"Total a receber (filtrado)":"Total a receber"}</small><b>${brl(tot)}</b></div><div><small>Serviços</small><b>${brl(l.filter(o=>!ehD(o)).reduce((a,o)=>a+saldoVenda(o),0))}</b></div><div><small>Venda de material</small><b>${brl(l.filter(ehD).reduce((a,o)=>a+saldoVenda(o),0))}</b></div></div>${temF()?`<p class="nota" style="margin:-4px 0 10px">Mostrando ${l.length} de ${todos.length} pedidos.</p>`:""}`;
+    $("frLimpa").style.display=temF()?"":"none";
+    $("frLista").innerHTML=l.length?l.map((o,i)=>`<button type="button" class="jlit ${recebido(o)>0?"am":"vm"}" data-rcb="${i}"><span><b>Nº ${esc(numTxt(o))} · ${esc(o.cliente)}</b><small>${ehD(o)?"Venda de material":"Serviço"} · total ${brl(calc(o).total)}${recebido(o)>0?` · já pagou ${brl(recebido(o))}`:" · nada recebido"}${dIso(o)?" · "+dataBR(dIso(o)):""}${o.telefone?" · "+esc(o.telefone):""}</small></span><span class="jlv">falta ${brl(saldoVenda(o))}<small>Ver ›</small></span></button>`).join(""):`<div class="vazio">${todos.length?"Nenhum pedido com esses filtros.":"Ninguém devendo. 👍"}</div>`;
+    $("frLista").querySelectorAll("[data-rcb]").forEach(b=>b.onclick=()=>ir("det",l[+b.dataset.rcb].id))};
+  $("frTxt").oninput=()=>{frTxt=$("frTxt").value;desenha()};
+  $("frTipo").onchange=()=>{frTipo=$("frTipo").value;desenha()};$("frSit").onchange=()=>{frSit=$("frSit").value;desenha()};
+  $("frDe").onchange=()=>{frDe=$("frDe").value;desenha()};$("frAte").onchange=()=>{frAte=$("frAte").value;desenha()};
+  $("frLimpa").onclick=()=>{frTxt=frTipo=frSit=frDe=frAte="";finReceber()};
+  desenha()}
 
 /* ---------- código de barras do boleto ---------- */
 const so=d=>String(d||"").replace(/\D/g,"");
