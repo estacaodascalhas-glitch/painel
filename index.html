@@ -398,6 +398,10 @@ table.semlocal th:nth-child(4),table.semlocal tr:not(.tot) td:nth-child(4){displ
 .aviso-bol.so-prox{border-color:var(--am);background:var(--am-f)}
 .fin-grp{margin:16px 0 8px;font-size:14px;text-transform:uppercase;letter-spacing:.5px;color:var(--mut)}
 .itc{display:grid;grid-template-columns:1fr 80px 100px auto;gap:6px;align-items:end}
+.vg{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:0 0 16px}
+.vg>div{border:1px solid var(--lin);border-radius:12px;padding:12px 16px;background:var(--pan)}
+.vg small{display:block;font-size:13px;color:var(--mut)}.vg strong{display:block;font-size:24px;margin:2px 0}.vg em{font-style:normal;font-size:14px;color:var(--mut)}
+.avs{border:1px solid var(--lin);background:var(--pan);border-radius:12px;padding:10px 14px;margin:0 0 16px}.avs b{display:block;margin:0 0 6px}.avs button{display:flex;gap:8px;width:100%;text-align:left;background:none;border:0;padding:6px 0;font:inherit;color:inherit;cursor:pointer;border-top:1px solid var(--lin)}
 .legenda{display:none!important;;flex-wrap:wrap;gap:6px 14px;align-items:center;font-size:13px;color:var(--mut);margin:-8px 0 18px}
 .legenda b{color:var(--ink);font-weight:600;margin-right:2px}
 .legenda span{display:inline-flex;align-items:center;gap:5px}
@@ -445,6 +449,8 @@ table.semlocal th:nth-child(4),table.semlocal tr:not(.tot) td:nth-child(4){displ
   <main class="wrap">
 
     <section id="vPainel">
+      <div id="visaoGeral" class="vg"></div>
+      <div id="avisosIni"></div>
       <div class="fat-cab"><div><h2 class="sec-tit" style="font-size:24px;font-weight:800;margin:0">Nosso faturamento mensal</h2><p class="nota" id="fatResumo" style="margin:4px 0 0;font-size:15px">Isto é só um resumo. Para ver todas as informações, toque em “Ver mais”.</p></div>
         <div class="fat-mes"><button type="button" class="btn sec peq" id="fatAnt" aria-label="Mês anterior">‹</button><input type="hidden" id="fatMes"><select id="fatM" aria-label="Mês"></select><select id="fatA" aria-label="Ano"></select><button type="button" class="btn sec peq" id="fatProx" aria-label="Próximo mês">›</button><button type="button" class="lnk" id="fatHoje">mês atual</button><button type="button" class="btn sec peq" id="fatMais">Ver mais</button></div></div>
       <div class="cartoes dinheiro" id="dinheiro"></div>
@@ -513,6 +519,7 @@ table.semlocal th:nth-child(4),table.semlocal tr:not(.tot) td:nth-child(4){displ
         <div class="totais">
           <label>Soma dos itens<input id="oSoma" readonly tabindex="-1"></label>
           <label><span id="oDeslT">Deslocamento (R$)</span><input id="oDesl" inputmode="decimal" placeholder="0,00"></label>
+          <label>Desconto em % (todos os itens)<input id="oDescP" inputmode="decimal" placeholder="Ex.: 5"><span class="nota">calcula o desconto em reais ao lado</span></label>
           <label>Desconto (R$)<input id="oDesc" inputmode="decimal" placeholder="0,00"></label>
           <div class="total"><small>Valor total</small><strong id="oTotal">R$ 0,00</strong></div>
         </div>
@@ -574,6 +581,7 @@ table.semlocal th:nth-child(4),table.semlocal tr:not(.tot) td:nth-child(4){displ
           <label>Unidade<select id="prUn"></select></label>
           <label>Custo por unidade (R$)<input id="prCusto" inputmode="decimal" placeholder="Ex.: 13,30"><span class="nota">quanto você paga</span></label>
           <label>Corte (cm) · só para chapa<input id="prCorte" inputmode="numeric" placeholder="Ex.: 65"><span class="nota">com corte, o preço de venda sai pela tabela</span></label>
+          <label>Margem de lucro (%)<input id="prMarg" inputmode="decimal" placeholder="Ex.: 40"><span class="nota">preenche o preço de venda sozinho</span></label>
           <label>Preço de venda por unidade (R$)<input id="prVenda" inputmode="decimal" placeholder="Opcional"><span class="nota">se você revende</span></label>
           <label id="prEstL">Estoque agora<input id="prEst" inputmode="decimal" placeholder="Ex.: 10"></label>
           <label>Avisar quando ficar abaixo de<input id="prMin" inputmode="decimal" placeholder="Ex.: 3"></label>
@@ -1029,7 +1037,7 @@ function producao(){
   $("producao").querySelectorAll("[data-pl]").forEach(d=>{const f=()=>{const [l,sub]=L[d.dataset.pl];abreLista(d.dataset.pl,sub,l.map(d.dataset.pl==="Quilos produzidos"?itKg:itProd),"Nenhum pedido aqui.")};d.onclick=f;d.onkeydown=e=>{if(e.key==="Enter")f()}});
 }
 function painel(){
-  try{producao()}catch(e){}try{avisoBoletos()}catch(e){}
+  try{producao()}catch(e){}try{avisoBoletos()}catch(e){}try{visaoGeral()}catch(e){}try{avisosIni()}catch(e){}
   const t=o=>calc(o).total;
   const grupo=f=>{const l=orcs.filter(o=>!ehD(o)&&!o.pedido).filter(f);return{n:l.length,v:l.reduce((a,o)=>a+t(o),0),l}};
   const g=[
@@ -1178,6 +1186,8 @@ function lerForm(){
     deslocamento:num($("oDesl").value),desconto:num($("oDesc").value),
     pagamento:$("oPag").value.trim(),observacoes:$("oObs").value.trim()};
 }
+document.addEventListener("input",e=>{const t=e.target.id;if(t==="prMarg"||t==="prCusto"){const c=num($("prCusto").value),m=$("prMarg").value.trim();if(c>0&&m!=="")$("prVenda").value=fmtV(Math.round(c*(1+num(m)/100)*100)/100)}else if(t==="prVenda"){const c=num($("prCusto").value),v=num($("prVenda").value);$("prMarg").value=c>0&&v>0?fmtN(Math.round((v/c-1)*1000)/10):""}});
+document.addEventListener("input",e=>{if(e.target.id==="oDescP"){const pc=num(e.target.value),c=calc({...lerForm(),desconto:0});$("oDesc").value=pc>0?fmtV(Math.round(c.soma*pc)/100):"";somar()}else if(e.target.id==="oDesc"&&document.activeElement===e.target&&$("oDescP"))$("oDescP").value=""});
 function somar(){const c=calc(lerForm());$("oSoma").value=brl(c.soma);$("oTotal").textContent=brl(c.total)}
 $("fOrc").addEventListener("input",somar);
 function resItem(d){const g=c=>d.querySelector(`[data-c=${c}]`).value.trim(),q=g("qtd"),v=g("valor");
@@ -1836,7 +1846,7 @@ function produtos(){prMostra();
   $("prLista").querySelectorAll("[data-pa]").forEach(b=>b.onclick=async()=>{const p=P(b.dataset.pa),d={...p,ativo:p.ativo===false};delete d.id;
     try{await db.doc("produtos/"+p.id).set(d);document.activeElement?.blur();setTimeout(produtos,50);aviso(d.ativo?"Produto reativado.":"Produto desativado. O histórico fica guardado.")}catch(e){aviso("Não foi possível salvar.")}});
 }
-function editarProd(p){if(!p)return;prModo="novo";prMostra();editProd=p.id;$("prNome").value=p.nome;$("prUn").value=p.unidade||"unidade";$("prCat").value=p.categoria||"Outro";$("prVenda").value=num(p.venda)?fmtV(p.venda):"";$("prCorte").value=num(p.corte)?fmtN(p.corte):"";$("prForn").value=p.fornecedor||"";$("prCusto").value=num(p.custo)?fmtV(p.custo):"";
+function editarProd(p){if(!p)return;prModo="novo";prMostra();editProd=p.id;$("prNome").value=p.nome;$("prUn").value=p.unidade||"unidade";$("prCat").value=p.categoria||"Outro";$("prVenda").value=num(p.venda)?fmtV(p.venda):"";$("prCorte").value=num(p.corte)?fmtN(p.corte):"";$("prForn").value=p.fornecedor||"";$("prCusto").value=num(p.custo)?fmtV(p.custo):"";$("prMarg").value=num(p.custo)&&num(p.venda)?fmtN(Math.round((num(p.venda)/num(p.custo)-1)*1000)/10):"";
     $("prEst").value=fmtN(num(p.estoque));$("prMin").value=p.minimo!=null&&p.minimo!==""?fmtN(p.minimo):"";$("prObs").value=p.obs||"";
     $("prTit").textContent="Editar produto: "+p.nome;$("prCodT").textContent="Código: "+(p.codigo||"—")+" (não muda)";$("prSalvar").textContent="Salvar produto";$("prCancelar").classList.remove("oculto");$("fProd").scrollIntoView({behavior:"smooth"});$("prNome").focus()}
 const abrirCod=()=>{const c=$("prCodBusca").value.replace(/\D/g,"");if(!c){aviso("Digite o código do produto.");return}const p=produtos_.find(x=>x.codigo===c);if(!p){aviso("Nenhum produto com o código "+c+".");return}$("prCodBusca").value="";editarProd(p)};
@@ -1927,7 +1937,7 @@ function mostraLidos(){
     <div class="acoes" style="justify-content:flex-start"><button type="button" class="btn acc" id="prSalvarTodos">${prLidos.length===1?"Cadastrar este produto":`Cadastrar os ${prLidos.length} produtos`}</button></div></div>`;
   $("prVozRes").querySelectorAll("[data-px]").forEach(b=>b.onclick=()=>{prLidos.splice(+b.dataset.px,1);mostraLidos()});
   $("prVozRes").querySelectorAll("[data-pl]").forEach(b=>b.onclick=()=>{const p=prLidos[+b.dataset.pl];limpaProd();$("prNome").value=p.nome;$("prCat").value=p.categoria;$("prUn").value=p.unidade;
-    $("prCusto").value=num(p.custo)?fmtV(p.custo):"";$("prVenda").value=num(p.venda)?fmtV(p.venda):"";$("prEst").value=num(p.estoque)?fmtN(p.estoque):"";$("prMin").value=p.minimo!==""&&p.minimo!=null?fmtN(num(p.minimo)):"";
+    $("prCusto").value=num(p.custo)?fmtV(p.custo):"";$("prMarg").value=num(p.custo)&&num(p.venda)?fmtN(Math.round((num(p.venda)/num(p.custo)-1)*1000)/10):"";$("prVenda").value=num(p.venda)?fmtV(p.venda):"";$("prEst").value=num(p.estoque)?fmtN(p.estoque):"";$("prMin").value=p.minimo!==""&&p.minimo!=null?fmtN(num(p.minimo)):"";
     $("prForn").value=p.fornecedor||"";$("prObs").value=p.obs||"";prLidos.splice(+b.dataset.pl,1);mostraLidos();$("fProd").scrollIntoView({behavior:"smooth"});aviso("Confira e toque em Cadastrar produto.")});
   $("prSalvarTodos").onclick=async()=>{const bt=$("prSalvarTodos");bt.disabled=true;let n=0,pul=[];
     for(const p of prLidos){if(ja(p)){pul.push(p.nome);continue}
@@ -2753,6 +2763,24 @@ async function recorrentes(){const series={};contasP.forEach(c=>{if(c.serie)(ser
       if(!recFeitos.has(id)&&!contasP.some(c=>c.id===id)){recFeitos.add(id);const d={compraId:"",serie:s,recorrente:true,fornecedor:ult.fornecedor,descricao:ult.descricao,categoria:ult.categoria,valor:num(ult.valor),nf:"",vencimento:prox,status:"aberto",pagoEm:"",valorPago:0,forma:"",criadoEm:Date.now(),criadoPor:"automático"};
         try{await db.doc("contas/"+id).set(d);contasP.push({id,...d})}catch(e){}}k++;prox=addMes(ini.vencimento,k)}}}
 // ===== Aviso de boletos no Início =====
+function visaoGeral(){const el=$("visaoGeral");if(!el)return;const h=hoje(),m=h.slice(0,7);
+  let recH=0,recM=0;orcs.forEach(o=>pags(o).forEach(g=>{if(g.em===h)recH+=g.valor;if((g.em||"").startsWith(m))recM+=g.valor}));
+  const falta=orcs.filter(o=>contaVenda(o)&&!quitado(o)).reduce((a,o)=>a+Math.max(0,calc(o).total-recebido(o)),0);
+  const ab=contasP.filter(ehAberta),pagH=ab.filter(c=>c.vencimento===h).reduce((a,c)=>a+num(c.valor),0),pagM=ab.filter(c=>(c.vencimento||"").startsWith(m)||c.vencimento<h).reduce((a,c)=>a+num(c.valor),0);
+  const dt=t=>t?new Date(t).toLocaleDateString("sv-SE"):"",aprov=o=>dt((o.historico||[]).find(x=>x.status==="aprovado")?.em||(o.status==="aprovado"||o.status==="finalizado"?o.criadoEm:0)),fe=o=>usaFat(o)?dt(o.faturadoEm):aprov(o);
+  const fv=orcs.filter(o=>o.status!=="recusado"&&!o.interno),fatH=fv.filter(o=>fe(o)===h).reduce((a,o)=>a+calc(o).total,0),fatM=fv.filter(o=>fe(o).startsWith(m)).reduce((a,o)=>a+calc(o).total,0);
+  el.innerHTML=`<div><small>Contas a receber</small><strong style="color:var(--vd-t)">${brl(recH)}</strong><em>recebido hoje · no mês ${brl(recM)}<br>falta receber ${brl(falta)}</em></div>
+   <div><small>Contas a pagar</small><strong style="color:var(--vm-t)">${brl(pagH)}</strong><em>vence hoje · no mês ${brl(pagM)}</em></div>
+   <div><small>Faturamento</small><strong>${brl(fatH)}</strong><em>hoje · no mês ${brl(fatM)}</em></div>`}
+function avisosIni(){const el=$("avisosIni");if(!el)return;const agora=Date.now(),L=[];
+  const pf=orcs.filter(o=>o.pedido&&!o.faturadoEm&&o.status!=="recusado");
+  if(pf.length)L.push([`${pf.length} pedido${pf.length>1?"s":""} de venda ainda não faturado${pf.length>1?"s":""}`,()=>abreLista("Pedidos não faturados",pf.length+" pedido(s)",pf.map(itOrc),"")]);
+  const sr=orcs.filter(o=>!o.pedido&&!o.pedidoId&&o.status==="aguardando_cliente"&&(o.enviadoEm||0)&&agora-o.enviadoEm>7*864e5);
+  if(sr.length)L.push([`${sr.length} orçamento${sr.length>1?"s":""} enviado${sr.length>1?"s":""} há mais de 7 dias sem resposta`,()=>abreLista("Sem resposta há mais de 7 dias","Vale chamar o cliente no WhatsApp",sr.map(itOrc),"")]);
+  const bx=(typeof produtos_!=="undefined"?produtos_:[]).filter(p=>p.ativo!==false&&!num(p.corte)&&p.minimo!==""&&p.minimo!=null&&num(p.estoque)<num(p.minimo));
+  if(bx.length)L.push([`${bx.length} produto${bx.length>1?"s":""} abaixo do estoque mínimo`,()=>abreLista("Estoque baixo","Hora de comprar",bx.map(p=>({t:p.nome,s:`tem ${fmtN(num(p.estoque))} · mínimo ${fmtN(num(p.minimo))}`,v:"",cor:"vm",go:()=>{prModo="lista";ir("produtos")}})),"")]);
+  el.innerHTML=L.length?`<div class="avs"><b>Avisos</b>${L.map((x,i)=>`<button type="button" data-av="${i}"><span aria-hidden="true">•</span><span>${esc(x[0])}</span><span style="margin-left:auto">Ver ›</span></button>`).join("")}</div>`:"";
+  el.querySelectorAll("[data-av]").forEach(b=>b.onclick=()=>L[+b.dataset.av][1]())}
 function avisoBoletos(){const el=$("avisoBol");if(!el)return;const h=hoje(),ab=contasP.filter(ehAberta),venc=ab.filter(c=>c.vencimento<h),prox=ab.filter(c=>c.vencimento>=h&&c.vencimento<=addDias(h,7));
   if(!venc.length&&!prox.length){el.innerHTML="";return}
   const p=[prox.length?`${prox.length} boleto${prox.length>1?"s":""} vence${prox.length>1?"m":""} nos próximos 7 dias (${brl(prox.reduce((a,c)=>a+num(c.valor),0))})`:"",venc.length?`${venc.length} vencido${venc.length>1?"s":""}`:""].filter(Boolean).join(" · ");
@@ -2883,7 +2911,16 @@ Object.assign(REL,{
    return{dest:[["Fornecedores",String(l.length),""],["Total comprado",brl(t),"neg"],["Maior fornecedor",l[0]?.[0]||"-",""]],resumo:l.slice(0,10).map(([f,x])=>[f,brl(x.v)]),
     cols:["Fornecedor","Compras","Total comprado","Ainda devendo"],num:[1,2,3],rows:l.map(([f,x])=>[f,String(x.q),brl(x.v),brl(x.d)]),total:["Total",String(l.reduce((a,[,x])=>a+x.q,0)),brl(t),brl(l.reduce((a,[,x])=>a+x.d,0))]}}}
 });
-REL_ORD.push("rcompras","rpagar","rpagas","rfluxo","rforn");REL_GRUPOS.push("Compras");
+REL.rextrato={nome:"Extrato do cliente",grupo:"Vendas",desc:"Tudo o que um cliente comprou, pagou e ainda deve.",
+  get sub(){return[["","Escolha o cliente"],...[...clientes().values()].sort((a,b)=>a.nome.localeCompare(b.nome,"pt-BR")).map(c=>[semAc(c.nome),c.nome])]},
+  gerar(m,sub){if(!sub)return{dest:[],resumo:[],cols:["Data","Documento","Tipo","Situação","Valor","Pago","Falta"],num:[4,5,6],rows:[],total:["","","","","","",""],nota:"Escolha o cliente na caixa ao lado."};
+   const l=orcs.filter(o=>semAc(o.cliente||"")===sub&&contaVenda(o)&&(!m||(o.data||"").startsWith(m))).sort((a,b)=>(a.data||"")<(b.data||"")?-1:1);
+   const T=l.reduce((a,o)=>a+calc(o).total,0),P=l.reduce((a,o)=>a+recebido(o),0),F=Math.max(0,T-P);
+   const pg=l.flatMap(o=>pags(o).map(g=>[dataBR(g.em),numTxt(o),g.forma||"-",brl(g.valor)]));
+   return{dest:[["Total comprado",brl(T),""],["Pago",brl(P),""],["Falta pagar",brl(F),F>0.005?"neg":""]],resumo:[["Compras",String(l.length)],["Pagamentos",String(pg.length)],...pg.map(x=>[x[0]+" · "+x[1]+" · "+x[2],x[3]])],
+    cols:["Data","Documento","Tipo","Situação","Valor","Pago","Falta"],num:[4,5,6],tela:[0,1,4,5,6],
+    rows:l.map(o=>[dataBR(o.data),numTxt(o),SUB_NOME[subDe(o)]||"",nomeSt(o),brl(calc(o).total),brl(recebido(o)),brl(Math.max(0,calc(o).total-recebido(o)))]),total:["","Total","","",brl(T),brl(P),brl(F)]}}};
+REL_ORD.push("rcompras","rpagar","rpagas","rfluxo","rforn");REL_ORD.splice(REL_ORD.indexOf("clientes")+1,0,"rextrato");REL_GRUPOS.push("Compras");
 function relatorios(){if(vista!=="relatorios")return;
   if(relMes===null)relMes=hoje().slice(0,7);const R=REL[relTipo];
   $("relTipoS").innerHTML=(R?"":`<option value="" disabled>Toque aqui e escolha o relatório</option>`)+REL_GRUPOS.map(g=>`<optgroup label="${g}">`+REL_ORD.filter(k=>REL[k].grupo===g).map(k=>`<option value="${k}">${esc(REL[k].nome)}</option>`).join("")+`</optgroup>`).join("");$("relTipoS").value=relTipo;
