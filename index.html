@@ -803,6 +803,9 @@ const ST=[
  ["rascunho","Rascunho"],["enviado","Enviado ao cliente"],["aguardando_cliente","Pendente · aguardando cliente"],
  ["aguardando_aprovacao","Aguardando aprovação"],["aprovado","Aprovado"],["recusado","Recusado"],["finalizado","Finalizado"]];
 const NOME=Object.fromEntries(ST);
+const COT_ST=["rascunho","enviado","aguardando_cliente","aguardando_aprovacao"];
+const ehCot=o=>!o.interno&&COT_ST.includes(o.status)&&!(ehD(o)&&o.faturadoEm);
+const nomeSt=o=>ehCot(o)?(o.status==="rascunho"&&!o.enviadoEm?"Cotação":"Cotação enviada"):(NOME[o.status]||o.status);
 const PAG_D="Entrada de 50% para confirmação do pedido, restante na entrega do material.\nPagamento via PIX, cartão ou boleto (consulte condições).";
 const OBS_D="Material dobrado sob medida, conforme as medidas informadas pelo cliente.\nPrazo de entrega combinado na confirmação do pedido.\nValidade deste orçamento: 7 dias.";
 const TIPOS_CLI=["Serralheiro","Calheiro","Construtor","Empreiteiro","Dono de casa"];
@@ -966,7 +969,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-v]");if(b&
   if(b.closest("header nav")){const v=b.dataset.v;if(v==="busca"||v==="dobras"){$("fStatus").value="__esc";$("fBusca").value=""}if(v==="os"){osFiltro="__esc";if($("osBusca"))$("osBusca").value=""}if(v==="produtos")prModo="";if(v==="fin")finForm=null}ir(b.dataset.v);if(b.dataset.voz)$("voz").scrollIntoView({block:"center"})}});
 
 /* ---------- painel ---------- */
-$("fStatus").innerHTML='<option value="__esc" disabled>Toque aqui e escolha</option><option value="">Todos</option><option value="envi">Enviados (todos)</option><option value="pend">Pendentes (aguardando cliente)</option>'+ST.map(([k,n])=>`<option value="${k}">${n}</option>`).join("");
+$("fStatus").innerHTML='<option value="__esc" disabled>Toque aqui e escolha</option><option value="">Todos</option><option value="cot">Cotações (ainda não fechadas)</option><option value="envi">Enviados (todos)</option><option value="pend">Pendentes (aguardando cliente)</option>'+ST.map(([k,n])=>`<option value="${k}">${n}</option>`).join("");
 $("fStatus").value="__esc";
 ["fBusca","fStatus","fResp","fCalh"].forEach(i=>$(i).addEventListener("input",lista));
 $("bLimparF").onclick=()=>{["fBusca","fResp","fCalh"].forEach(i=>$(i).value="");$("fStatus").value="__esc";lista();$("fBusca").focus()};
@@ -980,7 +983,7 @@ $("jlFechar").onclick=()=>$("janelaLis").classList.add("oculto");
 $("janelaLis").addEventListener("click",e=>{if(e.target.id==="janelaLis")$("janelaLis").classList.add("oculto")});
 document.addEventListener("keydown",e=>{if(e.key==="Escape")$("janelaLis").classList.add("oculto")});
 const corSt=o=>o.status==="recusado"||o.status==="rascunho"?"cz":PEND.includes(o.status)?"am":o.status==="finalizado"||osStatus(o)==="concluida"?"vd":o.status==="aprovado"?(osStatus(o)==="pendencia"?"vm":"az"):"am";
-const itOrc=o=>({t:"Nº "+numTxt(o)+" · "+o.cliente,s:(NOME[o.status]||o.status)+(o.calheiro?" · "+o.calheiro:"")+(o.data?" · "+dataBR(o.data):""),v:brl(calc(o).total),cor:corSt(o),go:()=>ir("det",o.id)});
+const itOrc=o=>({t:"Nº "+numTxt(o)+" · "+o.cliente,s:nomeSt(o)+(o.calheiro?" · "+o.calheiro:"")+(o.data?" · "+dataBR(o.data):""),v:brl(calc(o).total),cor:corSt(o),go:()=>ir("det",o.id)});
 const metrosL=o=>(o.itens||[]).reduce((a,i)=>a+(unid(i.unidade)==="metro"?num(i.qtd):0),0);
 const itProd=o=>({t:numTxt(o)+" · "+o.cliente,s:(ETAPAS[etIdx(o.etapa||"preparando")]?.[1]||"")+(o.interno?" · obra":" · venda")+" · "+(fmtN(Math.round(metrosL(o)*100)/100)||"0")+" m",v:o.interno?"":brl(calc(o).total),cor:["am","az","vd","vd","vd"][etIdx(o.etapa||"preparando")]||"",go:()=>ir("det",o.id)});
 function producao(){
@@ -1063,7 +1066,7 @@ function filtra(q,s){q=semAc(q.trim());const qd=q.replace(/\D/g,"");
     if(q){const txt=semAc([o.numero,numTxt(o),o.tipoCliente,o.cliente,o.telefone,o.endereco,o.calheiro,...(o.itens||[]).map(i=>i.produto+" "+i.local)].join(" "));
       const tel=String(o.telefone||"").replace(/\D/g,"");
       if(!(q.split(/\s+/).every(p=>txt.includes(p))||(qd.length>=4&&tel.includes(qd))||String(o.numero)===q))return false}
-    return !s||(s==="pend"?PEND.includes(o.status):s==="envi"?foiEnviado(o):o.status===s)})}
+    return !s||(s==="cot"?ehCot(o):s==="pend"?PEND.includes(o.status):s==="envi"?foiEnviado(o):o.status===s)})}
 function recentes(){if(vista!=="painel")return;const l=orcs.filter(o=>!ehD(o)).slice(0,5).map(itOrc),el=$("recentes");
   el.innerHTML=l.length?l.map((x,i)=>`<button type="button" class="jlit ${x.cor}" data-rc="${i}"><span><b>${esc(x.t)}</b><small>${esc(x.s)}</small></span><span class="jlv">${esc(x.v||"")}<small>Ver ›</small></span></button>`).join(""):`<div class="vazio">Nenhum orçamento lançado ainda.</div>`;
   el.querySelectorAll("[data-rc]").forEach(b=>b.onclick=()=>l[+b.dataset.rc].go())}
@@ -1092,7 +1095,7 @@ let mesF=null;window.__orcs=()=>orcs;
 function tabela(el,l,vazio){
   if(!l.length){el.innerHTML=`<div class="vazio">${esc(vazio||"Nada por aqui.")}</div>`;return}
   el.innerHTML=`<table class="stack orcs"><thead><tr><th>Nº</th><th>Cliente</th><th>Status</th><th>Ordem</th><th class="num">Valor</th></tr></thead><tbody>`+
-    l.map(o=>`<tr data-id="${esc(o.id)}" tabindex="0" class="r-${esc(o.status)}${osDe(o)?"":" semos"}"><td class="c-num"><span class="so-cel">Nº </span>${esc(numTxt(o))}</td><td class="c-cli"><b>${esc(o.cliente)}</b>${o.calheiro?`<br><small class="calh">${esc(o.calheiro)}</small>`:ehD(o)&&o.tipoCliente?`<br><small class="calh">${esc(o.tipoCliente)}</small>`:""}</td><td class="c-st"><span class="st ${esc(o.status)}">${esc(NOME[o.status]||o.status)}</span>${etBadge(o)?"<br>"+etBadge(o):""}${pagBadge(o)?"<br>"+pagBadge(o):""}${trilhaHtml(o)}</td><td>${osDe(o)?`<button class="osbt" data-osd="${esc(osDe(o).id)}" title="Abrir a ordem de serviço">OS nº ${esc(osDe(o).numero)}</button>`:`<span class="nota">—</span>`}</td><td class="num"><b>${brl(calc(o).total)}</b></td></tr>`).join("")+`</tbody></table>`;
+    l.map(o=>`<tr data-id="${esc(o.id)}" tabindex="0" class="r-${esc(o.status)}${osDe(o)?"":" semos"}"><td class="c-num"><span class="so-cel">Nº </span>${esc(numTxt(o))}</td><td class="c-cli"><b>${esc(o.cliente)}</b>${o.calheiro?`<br><small class="calh">${esc(o.calheiro)}</small>`:ehD(o)&&o.tipoCliente?`<br><small class="calh">${esc(o.tipoCliente)}</small>`:""}</td><td class="c-st"><span class="st ${esc(o.status)}">${esc(nomeSt(o))}</span>${etBadge(o)?"<br>"+etBadge(o):""}${pagBadge(o)?"<br>"+pagBadge(o):""}${trilhaHtml(o)}</td><td>${osDe(o)?`<button class="osbt" data-osd="${esc(osDe(o).id)}" title="Abrir a ordem de serviço">OS nº ${esc(osDe(o).numero)}</button>`:`<span class="nota">—</span>`}</td><td class="num"><b>${brl(calc(o).total)}</b></td></tr>`).join("")+`</tbody></table>`;
   el.querySelectorAll(".osbt").forEach(b=>{b.onclick=e=>{e.stopPropagation();ir("osd",b.dataset.osd)};b.onkeydown=e=>e.stopPropagation()});
   el.querySelectorAll("tr[data-id]").forEach(r=>{r.onclick=()=>ir("det",r.dataset.id);r.onkeydown=e=>{if(e.key==="Enter")ir("det",r.dataset.id)}});
 }
@@ -1475,7 +1478,7 @@ $("fOrc").addEventListener("submit",async e=>{
     const pdf=porVoz;
     ir("det",id);
     if(pdf){mostraZap();gerarPDF(novo)}
-    if(eraNovo&&ehD(novo)&&!novo.interno)setTimeout(()=>abreFaturar(novo,calc(novo),"Deseja faturar este pedido?"),300);
+    if(eraNovo&&ehD(novo)&&!novo.interno)setTimeout(()=>abreFaturar(novo,calc(novo),"Deseja faturar agora? (se não, ele fica como cotação)"),300);
   }catch(err){$("oErr").textContent="Não foi possível salvar. Verifique a conexão e tente de novo."}
   $("bSalvar").disabled=false;
 });
@@ -1487,7 +1490,7 @@ function detalhe(){
   if(!o){v.innerHTML=`<div class="vazio">Orçamento não encontrado. <button class="lnk" data-v="painel">Voltar ao início</button></div>`;return}
   const c=calc(o);
   const hist=[...(o.historico||[])].reverse();
-  v.innerHTML=`<div class="topo"><div><p class="nota" style="margin:0"><button class="lnk" data-v="painel">← Início</button> · ${ehD(o)?`<button class="lnk" data-v="dobras">Produção</button>`:`<button class="lnk" data-v="busca">Orçamentos</button>`}</p><h1>${ehD(o)?"Material ":""}Nº ${esc(numTxt(o))} · ${esc(o.cliente)}</h1></div><span class="st ${esc(o.status)}" style="font-size:16px;padding:6px 14px">${esc(NOME[o.status]||o.status)}</span></div>
+  v.innerHTML=`<div class="topo"><div><p class="nota" style="margin:0"><button class="lnk" data-v="painel">← Início</button> · ${ehD(o)?`<button class="lnk" data-v="dobras">Produção</button>`:`<button class="lnk" data-v="busca">Orçamentos</button>`}</p><h1>${ehD(o)?"Material ":""}Nº ${esc(numTxt(o))} · ${esc(o.cliente)}</h1></div><span class="st ${esc(o.status)}" style="font-size:16px;padding:6px 14px">${esc(nomeSt(o))}</span></div>
   <div class="doc">
    <div class="folha">
     <div class="cab">
@@ -1517,7 +1520,7 @@ function detalhe(){
    <div class="lado">
     <details class="caixa dobra" id="zap">
      <summary><h3><span class="passo">1</span>Enviar ao cliente</h3></summary>
-     ${o.status==="rascunho"||(ehD(o)&&o.faturadoEm&&!o.enviadoEm)?`<div style="border:2px solid var(--acc);border-radius:10px;padding:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:light-dark(#fff7f1,#3a2a1e)"><span style="flex:1 1 220px">${ehD(o)&&o.faturadoEm?"Copie a mensagem do WhatsApp aqui embaixo, mande pro cliente e marque aqui. Isso libera a <b>etapa 3</b>.":"Já mandou pro cliente? Marque aqui. O orçamento fica <b>pendente, aguardando aprovação</b>."}</span><button class="btn acc" id="bEnviado">Marcar como enviado</button></div>`:o.enviadoEm?`<p class="nota" style="margin:0">Enviado ao cliente em ${new Date(o.enviadoEm).toLocaleDateString("pt-BR")}.</p>`:""}
+     ${o.status==="rascunho"||(ehD(o)&&!o.enviadoEm&&o.status!=="recusado")?`<div style="border:2px solid var(--acc);border-radius:10px;padding:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:light-dark(#fff7f1,#3a2a1e)"><span style="flex:1 1 220px">${ehCot(o)?"Copie a mensagem do WhatsApp aqui embaixo, mande a <b>cotação</b> pro cliente e marque aqui.":ehD(o)?"Copie a mensagem do WhatsApp aqui embaixo, mande pro cliente e marque aqui.":"Já mandou pro cliente? Marque aqui. O orçamento fica <b>pendente, aguardando aprovação</b>."}</span><button class="btn acc" id="bEnviado">Marcar como enviado</button></div>`:o.enviadoEm?`<p class="nota" style="margin:0">Enviado ao cliente em ${new Date(o.enviadoEm).toLocaleDateString("pt-BR")}.</p>`:""}
      <p class="nota" style="margin:0">Resumo pronto para o WhatsApp. O PDF fica no botão "Baixar PDF".</p>
      <textarea id="zTxt" readonly style="min-height:220px;font-size:14px"></textarea>
      <div class="acoes" style="justify-content:flex-start"><button class="btn acc" id="bCopiar">Copiar para o WhatsApp</button><a class="btn sec" id="aZap" href="#" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center">Abrir no WhatsApp</a></div>
@@ -1617,7 +1620,7 @@ function detalhe(){
   if($("bEnviado"))$("bEnviado").onclick=async()=>{$("bEnviado").disabled=true;
     const fatD=ehD(o)&&o.faturadoEm,st=fatD?o.status:"aguardando_cliente";
     const doc={...o,status:st,enviadoEm:Date.now(),historico:[...(o.historico||[]),{status:st,usuario,em:Date.now(),total:c.total,obs:fatD?"Enviado ao cliente":"Enviado ao cliente · aguardando aprovação"}]};delete doc.id;
-    try{await db.doc("orcamentos/"+o.id).set(doc);Object.assign(o,doc);aviso(fatD?"Marcado como enviado. Etapa 3 liberada.":"Marcado como enviado. Agora está pendente, aguardando aprovação do cliente.");detalhe()}catch(e){aviso("Não foi possível salvar.");$("bEnviado").disabled=false}};
+    try{await db.doc("orcamentos/"+o.id).set(doc);Object.assign(o,doc);aviso(fatD?"Marcado como enviado.":"Marcado como enviado. A cotação está aguardando o cliente.");detalhe()}catch(e){aviso("Não foi possível salvar.");$("bEnviado").disabled=false}};
   if($("bFaturar"))$("bFaturar").onclick=()=>abreFaturar(o,c);
   if($("bDuplicar"))$("bDuplicar").onclick=async()=>{const b=$("bDuplicar");if(!b.dataset.ok){b.dataset.ok=1;b.textContent="Toque de novo para criar a cópia";b.classList.add("acc");setTimeout(()=>{if(b.isConnected){delete b.dataset.ok;b.textContent="Duplicar "+(ehD(o)?"pedido":"orçamento");b.classList.remove("acc")}},5000);return}b.disabled=true;
     const numero=Math.max(0,...orcs.filter(x=>ehD(x)===ehD(o)).map(x=>+x.numero||0))+1,id="orc-"+Date.now().toString(36);
@@ -1633,14 +1636,11 @@ function detalhe(){
       const num_=(d,n)=>{const p=d&&d.querySelector(".passo");if(p)p.textContent=n};num_(zap,2);num_(desc,3);num_(pag,4);
       if(apr)apr.style.display="none";
       const trava=(txt)=>{const d=document.createElement("div");d.className="caixa dobra";d.style.cssText="padding:14px 16px;opacity:.75";d.innerHTML=txt;return d};
-      if(!fat){[zap,desc,pag,prod].forEach(d=>d&&(d.style.display="none"));
+      num_(zap,fat?1:2);num_(desc,fat?2:3);num_(pag,fat?3:4);
+      if(!fat){[pag,prod].forEach(d=>d&&(d.style.display="none"));if(zap)zap.open=true;
         const b=document.createElement("div");b.className="caixa dobra";b.style.cssText="padding:16px;border:2px solid var(--acc)";
-        b.innerHTML=`<h3 style="margin:0 0 6px"><span class="passo">1</span>Faturar pedido</h3><p class="nota" style="margin:0 0 10px">Faturar não quer dizer que já pagou: é para contar no caixa do mês. Depois de faturar, libera a etapa 2 (enviar ao cliente).</p><button class="btn acc" id="bFat1">Faturar pedido</button>`;
-        lado.insertBefore(b,lado.firstChild);$("bFat1").onclick=()=>abreFaturar(o,c);
-        lado.insertBefore(trava(`<b>2 · Enviar ao cliente</b><br><span class="nota">Libera depois de faturar.</span>`),hist);
-        lado.insertBefore(trava(`<b>3 · Negociar desconto e receber</b><br><span class="nota">Libera depois de enviar ao cliente.</span>`),hist)}
-      else if(!env){[desc,pag].forEach(d=>d&&(d.style.display="none"));if(zap)zap.open=true;
-        lado.insertBefore(trava(`<b>3 · Negociar desconto e receber</b><br><span class="nota">Copie a mensagem do WhatsApp, mande pro cliente e toque em “Marcar como enviado” para liberar.</span>`),zap.nextSibling)}
+        b.innerHTML=`<h3 style="margin:0 0 6px"><span class="passo">1</span>Cotação</h3><p class="nota" style="margin:0 0 10px">Este pedido ainda é uma <b>cotação</b>: não conta no caixa e não vai para a produção. Pode mandar pelo WhatsApp e negociar à vontade. Quando o cliente fechar, toque em Faturar.</p><button class="btn acc" id="bFat1">Faturar pedido</button>`;
+        lado.insertBefore(b,lado.firstChild);$("bFat1").onclick=()=>abreFaturar(o,c)}
     }}
   v.querySelectorAll("[data-enc]").forEach(b=>b.onclick=()=>abreEncaminhar(o,osDe(o)));v.querySelectorAll("[data-vorig]").forEach(b=>b.onclick=()=>ir("det",b.dataset.vorig));v.querySelectorAll("[data-vprod]").forEach(b=>b.onclick=()=>ir("det",b.dataset.vprod));
   $("bSt").onclick=async()=>{
@@ -2060,7 +2060,7 @@ function abreDia(k,l){
       <span>Calheiro: <b>${esc(o.calheiro)||"não definido"}</b></span>
       <span>Valor fechado: <b>${brl(calc(o).total)}</b>${num(o.desconto)?` <small class="nota">(desc. ${brl(o.desconto)})</small>`:""}</span>
       ${o.endereco?`<span>Local: ${esc(o.endereco)}</span>`:""}${o.telefone?`<span>Telefone: ${esc(o.telefone)}</span>`:""}
-      <span class="nota">Nº ${esc(o.numero)} · ${esc(NOME[o.status]||o.status)}</span>${pagBadge(o)?`<span>${pagBadge(o)}</span>`:`<span class="nota">Nenhum pagamento recebido</span>`}
+      <span class="nota">Nº ${esc(o.numero)} · ${esc(nomeSt(o))}</span>${pagBadge(o)?`<span>${pagBadge(o)}</span>`:`<span class="nota">Nenhum pagamento recebido</span>`}
       ${situacaoServ(o)?`<span>${situacaoServ(o)}</span>`:""}
       <div class="acoes" style="justify-content:flex-start;margin-top:4px">
        ${osStatus(o)!=="concluida"&&o.status!=="recusado"&&o.execucao<=hoje()?`<button class="btn acc peq" data-fin="${esc(o.id)}">Serviço finalizado</button><button class="btn sec peq" data-pd="${esc(o.id)}">${osStatus(o)==="pendencia"?"Mudar pendência":"Ficou pendência"}</button>`:""}
@@ -2415,7 +2415,7 @@ const REL={
    return{dest:[["Lançados",`${doMes.length} · ${brl(sv(doMes))}`,""],["Aprovados",`${ap.length} · ${brl(sv(ap))}`,"pos"],["Taxa de aprovação",doMes.length?Math.round(ap.length/doMes.length*100)+"%":"-",""]],tela:[0,2,5,7],
     resumo:[["Lançados",`${doMes.length} · ${brl(sv(doMes))}`],["Aprovados",`${ap.length} · ${brl(sv(ap))}`],["Pendentes",`${pe.length} · ${brl(sv(pe))}`],["Recusados",`${re.length} · ${brl(sv(re))}`],["Taxa de aprovação",doMes.length?Math.round(ap.length/doMes.length*100)+"%":"-"]],
     cols:["Nº","Data","Cliente","Responsável","Calheiro","Status","Desconto","Valor"],num:[6,7],
-    rows:l.map(o=>[String(o.numero),dataBR(o.data),o.cliente,o.responsavel||"-",o.calheiro||"-",NOME[o.status]||o.status,num(o.desconto)?brl(o.desconto):"-",brl(calc(o).total)]),
+    rows:l.map(o=>[String(o.numero),dataBR(o.data),o.cliente,o.responsavel||"-",o.calheiro||"-",nomeSt(o),num(o.desconto)?brl(o.desconto):"-",brl(calc(o).total)]),
     total:["","","Total","","","","",brl(sv(l))]}}},
 };
 
