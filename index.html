@@ -2933,7 +2933,7 @@ function visaoGeral(){const el=$("visaoGeral");if(!el)return;const h=hoje(),m=h.
   const dt=t=>t?new Date(t).toLocaleDateString("sv-SE"):"",aprov=o=>dt((o.historico||[]).find(x=>x.status==="aprovado")?.em||(o.status==="aprovado"||o.status==="finalizado"?o.criadoEm:0)),fe=o=>usaFat(o)?dt(o.faturadoEm):aprov(o);
   const fv=orcs.filter(o=>o.status!=="recusado"&&!o.interno),fatH=fv.filter(o=>fe(o)===h).reduce((a,o)=>a+calc(o).total,0),fatM=fv.filter(o=>fe(o).startsWith(m)).reduce((a,o)=>a+calc(o).total,0);
   el.innerHTML=`<div><small>Contas a receber</small><strong style="color:var(--vd-t)">${brl(recH)}</strong><em>recebido hoje · no mês ${brl(recM)}<br>falta receber ${brl(falta)}</em></div>
-   <div><small>Contas a pagar</small><strong style="color:var(--vm-t)">${brl(pagH)}</strong><em>vence hoje · no mês ${brl(pagM)}</em></div>
+   <div><small>Contas a pagar</small><strong style="color:var(--vm-t)">${brl(pagH)}</strong><em>vence hoje · no mês ${brl(pagM)}<br>já pago no mês ${brl(contasP.filter(c=>c.status==="pago"&&(c.pagoEm||"").startsWith(m)).reduce((a,c)=>a+num(c.valorPago||c.valor),0))}</em></div>
    <div><small>Faturamento</small><strong>${brl(fatH)}</strong><em>hoje · no mês ${brl(fatM)}</em></div>`}
 function avisosIni(){const el=$("avisosIni");if(!el)return;const agora=Date.now(),L=[];
   const ult=o=>Math.max(o.criadoEm||0,o.atualizadoEm||0,o.enviadoEm||0,o.faturadoEm||0,...(o.historico||[]).map(h=>h.em||0)),dias=o=>Math.floor((agora-ult(o))/864e5);
