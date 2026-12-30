@@ -404,6 +404,7 @@ table.semlocal th:nth-child(4),table.semlocal tr:not(.tot) td:nth-child(4){displ
 .avs{border:1px solid var(--lin);background:var(--pan);border-radius:12px;padding:10px 14px;margin:0 0 16px}.avs b{display:block;margin:0 0 6px}.avs button{display:flex;gap:8px;width:100%;text-align:left;background:none;border:0;padding:6px 0;font:inherit;color:inherit;cursor:pointer;border-top:1px solid var(--lin)}
 .barras{display:grid;gap:6px}.br{display:grid;grid-template-columns:minmax(70px,160px) 1fr;gap:10px;align-items:center}.brl{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.brv{display:grid;gap:3px}.brv i{display:block;height:16px;border-radius:4px;min-width:2px}.brv small{font-size:12px;color:var(--mut);white-space:nowrap}
 .tl{margin:0 0 14px}.tlp{display:flex;flex-wrap:wrap;gap:6px}.tlp span{display:flex;flex-direction:column;padding:6px 10px;border-radius:8px;border:1px solid var(--lin);opacity:.55;font-size:13px}.tlp span.ok{opacity:1;border-color:var(--vd);background:var(--vd-f)}.tlp small{color:var(--mut)}
+.subnav{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 16px}.subnav button{border:1px solid var(--lin);background:var(--pan);color:inherit;font:inherit;font-size:14px;padding:8px 14px;border-radius:999px;cursor:pointer}.subnav button[aria-selected=true]{background:var(--navy);color:#fff;border-color:var(--navy)}
 .legenda{display:none!important;;flex-wrap:wrap;gap:6px 14px;align-items:center;font-size:13px;color:var(--mut);margin:-8px 0 18px}
 .legenda b{color:var(--ink);font-weight:600;margin-right:2px}
 .legenda span{display:inline-flex;align-items:center;gap:5px}
@@ -435,10 +436,7 @@ table.semlocal th:nth-child(4),table.semlocal tr:not(.tot) td:nth-child(4){displ
     <nav>
       <button data-v="painel">Início</button>
       <button data-v="cad">Cadastro</button>
-      <button data-v="busca">Orçamentos</button>
-      <button data-v="pedidos">Pedidos de venda</button>
-      <button data-v="os">Ordens</button>
-      <button data-v="dobras">Produção</button>
+      <button data-v="mov">Movimentação</button>
       <button data-v="fin">Compras e Contas</button>
       <button data-v="agenda">Agenda</button>
       <button data-v="comissoes">Comissões</button>
@@ -450,6 +448,19 @@ table.semlocal th:nth-child(4),table.semlocal tr:not(.tot) td:nth-child(4){displ
   </div></header>
   <main class="wrap">
 
+    <div id="subMov" class="subnav oculto" role="tablist"><button type="button" data-sm="mov">Busca geral</button><button type="button" data-sm="busca">Orçamentos</button><button type="button" data-sm="pedidos">Pedidos de venda</button><button type="button" data-sm="dobras">Produção</button><button type="button" data-sm="os">Ordens de serviço</button></div>
+    <section id="vMov" class="oculto">
+      <div class="topo"><div><h1>Movimentação</h1><p class="nota" style="margin:6px 0 0">Busque em orçamentos, pedidos de venda, produção e ordens de serviço, tudo junto.</p></div></div>
+      <div class="folha" style="margin-bottom:16px;gap:12px"><div class="filtros" style="margin:0">
+        <label style="flex:2 1 260px">Buscar<input id="mvQ" type="search" autocomplete="off" placeholder="Nº, cliente, telefone, produto, calheiro"></label>
+        <label>Tipo<select id="mvT"><option value="">Todos</option><option value="orc">Orçamentos</option><option value="ped">Pedidos de venda</option><option value="prod">Produção</option><option value="os">Ordens de serviço</option></select></label>
+        <label>Situação<select id="mvS"><option value="">Todas</option><option value="aberto">Em aberto</option><option value="fechado">Aprovado / faturado</option><option value="concluido">Concluído / entregue</option><option value="recusado">Recusado</option></select></label>
+        <label>De<input type="date" id="mvDe"></label><label>Até<input type="date" id="mvAte"></label>
+        <label>Responsável<select id="mvR"><option value="">Todos</option><option>Lucas</option><option>Ferreira</option><option>Alexandre</option><option>Mariana</option></select></label>
+        <label>Calheiro<select id="mvC"><option value="">Todos</option></select></label>
+        <button type="button" class="btn sec peq" id="mvLimpa" style="align-self:end">Limpar</button></div></div>
+      <p class="nota" id="mvRes"></p><div id="mvLista" class="jllista"></div>
+    </section>
     <section id="vPainel">
       <div class="fat-cab"><div><h2 class="sec-tit" style="font-size:24px;font-weight:800;margin:0">Nosso faturamento mensal</h2><p class="nota" id="fatResumo" style="margin:4px 0 0;font-size:15px">Isto é só um resumo. Para ver todas as informações, toque em “Ver mais”.</p></div>
         <div class="fat-mes"><button type="button" class="btn sec peq" id="fatAnt" aria-label="Mês anterior">‹</button><input type="hidden" id="fatMes"><select id="fatM" aria-label="Mês"></select><select id="fatA" aria-label="Ano"></select><button type="button" class="btn sec peq" id="fatProx" aria-label="Próximo mês">›</button><button type="button" class="lnk" id="fatHoje">mês atual</button><button type="button" class="btn sec peq" id="fatMais">Ver mais</button></div></div>
@@ -599,6 +610,12 @@ table.semlocal th:nth-child(4),table.semlocal tr:not(.tot) td:nth-child(4){displ
     </section>
     <section id="vCad" class="oculto">
       <div class="topo"><div><h1>Cadastro</h1><p class="nota" style="margin:6px 0 0">O que você quer cadastrar?</p></div></div>
+      <h2 class="sec-tit cad-g">Vendas</h2><div class="relcards cadcards">
+        <div class="relcard cadc"><b>Orçamento de serviço</b><span>Instalação. Vira ordem de serviço.</span><span class="jla"><button class="btn acc peq" data-cad="o-servico">+ Novo</button><button class="btn sec peq" data-cad="l-orc">Ver lista</button></span></div>
+        <div class="relcard cadc"><b>Orçamento de dobra</b><span>O cliente traz a chapa.</span><span class="jla"><button class="btn acc peq" data-cad="o-dobra">+ Novo</button><button class="btn sec peq" data-cad="l-orc">Ver lista</button></span></div>
+        <div class="relcard cadc"><b>Orçamento de produção de material</b><span>A gente confecciona. Pode ter suprimentos.</span><span class="jla"><button class="btn acc peq" data-cad="o-producao">+ Novo</button><button class="btn sec peq" data-cad="l-prod">Ver produção</button></span></div>
+        <div class="relcard cadc"><b>Pedido de venda (balcão)</b><span>Venda direta de produtos.</span><span class="jla"><button class="btn acc peq" data-cad="o-balcao">+ Novo</button><button class="btn sec peq" data-cad="l-ped">Ver pedidos</button></span></div>
+      </div>
       <h2 class="sec-tit cad-g">Pessoas</h2><div class="relcards cadcards"><div class="relcard cadc"><b>Clientes</b><span>Nome, telefone, endereço. Veja o que cada um comprou e deve.</span><span class="jla"><button type="button" class="btn acc peq" data-cad="cliente">+ Novo</button><button type="button" class="btn sec peq" data-cad="lcliente">Ver lista</button></span></div><div class="relcard cadc"><b>Fornecedores</b><span>De quem você compra. Veja compras e boletos de cada um.</span><span class="jla"><button type="button" class="btn acc peq" data-cad="fornecedor">+ Novo</button><button type="button" class="btn sec peq" data-cad="lfornecedor">Ver lista</button></span></div><div class="relcard cadc"><b>Calheiros</b><span>Quem faz a instalação e a comissão.</span><span class="jla"><button type="button" class="btn acc peq" data-cad="calheiro">+ Novo</button><button type="button" class="btn sec peq" data-cad="calheiro">Ver lista</button></span></div></div>
       <h2 class="sec-tit cad-g">Produtos e estoque</h2><div class="relcards cadcards"><div class="relcard cadc"><b>Produto</b><span>Chapas, insumos, ferramentas. Custo, venda e estoque.</span><span class="jla"><button type="button" class="btn acc peq" data-cad="produto">+ Novo</button><button type="button" class="btn sec peq" data-cad="estoque">Ver lista</button></span></div><div class="relcard cadc"><b>Nota fiscal de entrada</b><span>Ler a nota (XML) e dar entrada no estoque.</span><span class="jla"><button type="button" class="btn acc peq" data-cad="nf">+ Novo</button></span></div></div>
       <h2 class="sec-tit cad-g">Dinheiro</h2><div class="relcards cadcards"><div class="relcard cadc"><b>Formas de pagamento e situações de OS</b><span>As opções que aparecem nas listas do sistema.</span><span class="jla"><button class="btn acc peq" type="button" id="bListas">Editar listas</button></span></div><div class="relcard cadc"><b>Caixa do dia</b><span>Abrir, lançar e fechar o caixa.</span><span class="jla"><button class="btn acc peq" type="button" id="bCaixaCad">Abrir o caixa</button></span></div><div class="relcard cadc"><b>Compra</b><span>O que você comprou: à vista ou no boleto, com a nota.</span><span class="jla"><button type="button" class="btn acc peq" data-cad="compra">+ Novo</button><button type="button" class="btn sec peq" data-cad="lcompra">Ver lista</button></span></div><div class="relcard cadc"><b>Conta a pagar / boleto</b><span>Boletos, aluguel, luz. Pode repetir todo mês.</span><span class="jla"><button type="button" class="btn acc peq" data-cad="conta">+ Novo</button><button type="button" class="btn sec peq" data-cad="lconta">Ver lista</button></span></div></div>
@@ -965,6 +982,22 @@ $("bSair").addEventListener("click",()=>{window.__sb.auth.signOut().finally(()=>
 /* ---------- navegação ---------- */
 document.addEventListener("input",e=>{if(e.target.id==="oPDob"){PRECO_DOBRA=num(e.target.value);document.querySelectorAll('#itens [data-c=qtd]').forEach(q=>q.dispatchEvent(new Event("input",{bubbles:true})))}});
 let modoD=false;
+document.addEventListener("click",e=>{const b=e.target.closest("[data-sm]");if(b)ir(b.dataset.sm)});
+function movimentacao(){if(vista!=="mov")return;const q=semAc($("mvQ").value.trim()),T=$("mvT").value,S=$("mvS").value,de=$("mvDe").value,ate=$("mvAte").value,rp=$("mvR").value,ca=$("mvC").value;
+  {const v=$("mvC").value;$("mvC").innerHTML='<option value="">Todos</option>'+nomesCalh().map(n=>`<option>${esc(n)}</option>`).join("");$("mvC").value=v}
+  const sitO=o=>o.status==="recusado"?"recusado":o.pedido?(!o.faturadoEm?"aberto":(o.status==="finalizado"||["retirado","entregue"].includes(o.etapa))?"concluido":"fechado"):ehD(o)&&!o.v2?(["retirado","entregue"].includes(o.etapa)?"concluido":o.faturadoEm||o.status==="aprovado"?"fechado":"aberto"):(o.status==="finalizado"?"concluido":o.status==="aprovado"||o.pedidoId?"fechado":"aberto");
+  const L=[];orcs.filter(o=>!o.interno).forEach(o=>{const tp=o.pedido?"ped":(ehD(o)&&!o.v2)?"prod":"orc";const nm=tp==="ped"?"Pedido de venda":tp==="prod"?"Produção / venda de material":"Orçamento · "+(SUB_NOME[subDe(o)]||"");
+    L.push({tp,also:tp==="ped"&&ehD(o)&&o.faturadoEm&&o.sub!=="balcao"?"prod":"",num:numTxt(o),nm,cli:o.cliente||"",data:o.data||"",sit:sitO(o),st:nomeSt(o),v:calc(o).total,resp:o.responsavel||"",calh:o.calheiro||"",txt:semAc([numTxt(o),o.cliente,o.telefone,o.endereco,o.calheiro,...(o.itens||[]).map(i=>i.produto)].join(" ")),go:()=>ir("det",o.id)})});
+  ordens.forEach(os=>{const o=orcs.find(x=>x.id===os.orcId);if(!o)return;const sit=os.status==="concluida"?"concluido":"aberto";
+    L.push({tp:"os",num:"OS nº "+os.numero,nm:"Ordem de serviço",cli:o.cliente||"",data:new Date(os.criadoEm||o.criadoEm||Date.now()).toLocaleDateString("sv-SE"),sit,st:({aberta:"Aberta",andamento:"Em andamento",pendencia:"Pendência",concluida:"Concluída"})[os.status]||os.status||"",v:calc(o).total,resp:o.responsavel||"",calh:o.calheiro||"",txt:semAc(["os "+os.numero,o.cliente,o.telefone,o.endereco,o.calheiro].join(" ")),go:()=>ir("osd",os.id)})});
+  const l=L.filter(x=>(!T||x.tp===T||x.also===T)&&(!S||x.sit===S)&&(!de||x.data>=de)&&(!ate||x.data<=ate)&&(!rp||x.resp===rp)&&(!ca||x.calh===ca)&&(!q||q.split(/\s+/).every(p=>x.txt.includes(p)))).sort((a,b)=>a.data<b.data?1:-1);
+  const filtrou=q||T||S||de||ate||rp||ca;
+  $("mvRes").textContent=filtrou?`${l.length} encontrado${l.length===1?"":"s"} · total ${brl(l.reduce((a,x)=>a+x.v,0))}`:"Use a busca ou os filtros acima.";
+  const cor={aberto:"am",fechado:"az",concluido:"vd",recusado:""};
+  $("mvLista").innerHTML=filtrou?(l.length?l.slice(0,300).map((x,i)=>`<button type="button" class="jlit ${cor[x.sit]}" data-mv="${i}"><span><b>${esc(x.num)} · ${esc(x.cli)}</b><small>${esc(x.nm)} · ${esc(x.st)}${x.data?" · "+dataBR(x.data):""}${x.calh?" · "+esc(x.calh):""}</small></span><span class="jlv">${brl(x.v)}<small>Ver ›</small></span></button>`).join(""):`<div class="vazio">Nada encontrado com esses filtros.</div>`):"";
+  $("mvLista").querySelectorAll("[data-mv]").forEach(b=>b.onclick=()=>l[+b.dataset.mv].go())}
+["mvQ","mvT","mvS","mvDe","mvAte","mvR","mvC"].forEach(i=>document.getElementById(i)?.addEventListener("input",movimentacao));
+document.getElementById("mvLimpa")?.addEventListener("click",()=>{["mvQ","mvT","mvS","mvDe","mvAte","mvR","mvC"].forEach(i=>$(i).value="");movimentacao()});
 function escolheTipoOrc(){const op=[["servico","Serviço","Instalação de calhas, rufos, pingadeiras. Vira ordem de serviço."],["dobra","Dobra","O cliente traz a chapa. Cobra o metro dobrado."],["producao","Produção de material","A gente confecciona o material. Pode juntar suprimentos."]];
   abreLista("Novo orçamento","Que tipo de orçamento?",op.map(([k,t,d])=>({t,s:d,v:"",cor:"",go:()=>{novoSub=k;novoPed=false;ir(k==="servico"?"novo":"novod")}})),"")}
 function ir(v,id){
@@ -974,13 +1007,15 @@ function ir(v,id){
   if(v==="novod"){modoD=true;v="novo"}else if(v==="novo"&&vista!=="busca")modoD=false;
   if((v==="det"||v==="editar")&&id){modoD=ehD(orcs.find(o=>o.id===id))}
   vista=v;
-  document.querySelectorAll("header nav button[data-v]").forEach(b=>b.setAttribute("aria-current",(b.dataset.v===v&&!(v==="busca"&&modoL!=="orc"))||(b.dataset.v==="pedidos"&&modoL==="ped"&&v==="busca")||(b.dataset.v==="busca"&&modoL==="orc"&&!modoD&&["novo","editar","det"].includes(v))||(b.dataset.v==="dobras"&&modoD&&["busca","novo","editar","det"].includes(v))||(b.dataset.v==="os"&&v==="osd")));
+  document.querySelectorAll("header nav button[data-v]").forEach(b=>b.setAttribute("aria-current",(b.dataset.v==="mov"&&["mov","busca","os","osd","det","novo","editar"].includes(v))||(b.dataset.v===v&&!(v==="busca"&&modoL!=="orc"))||(b.dataset.v==="busca"&&modoL==="orc"&&!modoD&&["novo","editar","det"].includes(v))||(b.dataset.v==="dobras"&&modoD&&["busca","novo","editar","det"].includes(v))||(b.dataset.v==="os"&&v==="osd")));
   $("vPainel").classList.toggle("oculto",v!=="painel");
   $("vForm").classList.toggle("oculto",v!=="novo"&&v!=="editar");
   $("vDet").classList.toggle("oculto",v!=="det");
   $("vPrecos").classList.toggle("oculto",v!=="precos");
   $("vAgenda").classList.toggle("oculto",v!=="agenda");
   $("vCalheiros").classList.toggle("oculto",v!=="calheiros");
+  $("vMov").classList.toggle("oculto",v!=="mov");if(v==="mov")movimentacao();
+  {const sm=v==="mov"?"mov":v==="busca"?(modoL==="ped"?"pedidos":modoL==="prod"?"dobras":"busca"):v==="os"?"os":"";$("subMov").classList.toggle("oculto",!sm);$("subMov").querySelectorAll("[data-sm]").forEach(b=>b.setAttribute("aria-selected",b.dataset.sm===sm))}
   $("vFin").classList.toggle("oculto",v!=="fin");$("vCad").classList.toggle("oculto",v!=="cad");$("vPes").classList.toggle("oculto",v!=="pes");if(v==="pes")pessoas();if(v==="fin")financeiro();
   $("vProdutos").classList.toggle("oculto",v!=="produtos");if(v==="produtos")produtos();
   $("vComissoes").classList.toggle("oculto",v!=="comissoes");
@@ -2904,6 +2939,8 @@ document.querySelectorAll("[data-cad]").forEach(b=>b.onclick=()=>{const k=b.data
   else if(k==="compra"){finAba="compras";finForm="compra";ir("fin")}else if(k==="lcompra"){finAba="compras";finForm=null;ir("fin")}
   else if(k==="conta"){finAba="pagar";finForm="conta";ir("fin")}else if(k==="lconta"){finAba="pagar";finForm=null;finFiltro="aberto";ir("fin")}
   else if(k==="calheiro")ir("calheiros");else if(k==="lembrete")formLemb();else if(k==="llembrete")ir("agenda")
+  else if(k==="o-servico"){modoD=false;modoL="orc";vista="busca";novoSub="servico";novoPed=false;ir("novo")}else if(k==="o-dobra"||k==="o-producao"){novoSub=k.slice(2);novoPed=false;ir("novod")}else if(k==="o-balcao")ir("novobalcao")
+  else if(k==="l-orc")ir("busca");else if(k==="l-ped")ir("pedidos");else if(k==="l-prod")ir("dobras");
   else if(k==="cliente")formPes("cli");else if(k==="lcliente"){pesTipo="cli";ir("pes")}
   else if(k==="fornecedor")formPes("for");else if(k==="lfornecedor"){pesTipo="for";ir("pes")}});
 function finReceber(){const el=$("finCorpo"),l=aReceber().sort((a,b)=>(a.faturadoEm||a.criadoEm||0)-(b.faturadoEm||b.criadoEm||0)),tot=l.reduce((a,o)=>a+saldoVenda(o),0);
