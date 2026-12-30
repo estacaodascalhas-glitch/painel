@@ -2547,7 +2547,7 @@ function finPagar(){const el=$("finCorpo"),h=hoje(),mes=h.slice(0,7);
 let cpItens=[],cpFoto="",cpDups=[];
 function formCompra(soConta){cpItens=[];cpFoto="";cpDups=[];const g=x=>`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px">${x}</div>`;
   return`<div class="folha" style="margin:0 0 16px;gap:12px"><h3 style="margin:0">${soConta?"Cadastrar boleto / conta a pagar":"Nova compra (nota)"}</h3>
-   ${`<div class="folha" style="padding:12px;gap:8px;box-shadow:none;border-style:dashed"><b>Lançar pelo XML da nota fiscal</b><span class="nota" style="margin:0">${soConta?"Escolha o XML da nota. O sistema puxa o fornecedor, o número da nota e os boletos (parcelas) com as datas e valores da nota.":"Escolha o arquivo XML que o fornecedor mandou. O sistema preenche fornecedor, número, data, itens, frete, desconto, total e as parcelas do boleto."}</span><label class="btn acc peq" style="cursor:pointer;margin:0;justify-self:start">📄 Escolher XML da nota<input type="file" id="cpXml" accept=".xml,text/xml,application/xml" style="display:none"></label><span class="nota" id="cpXmlN" style="margin:0"></span></div>`}
+   ${`<div class="folha" style="padding:12px;gap:8px;box-shadow:none;border-style:dashed"><b>Lançar pela nota fiscal</b><span class="nota" style="margin:0">${soConta?"Escolha o XML da nota. O sistema puxa o fornecedor, o número da nota e os boletos (parcelas) com as datas e valores da nota.":"Escolha o arquivo XML que o fornecedor mandou. O sistema preenche fornecedor, número, data, itens, frete, desconto, total e as parcelas do boleto."}</span><label style="margin:0">Chave de acesso da nota (44 números)<input id="cpChave" inputmode="numeric" autocomplete="off" placeholder="Digite os 44 números que estão no DANFE"></label><span class="nota" id="cpChaveN" style="margin:0"></span><span class="nota" style="margin:4px 0 0">Ou, se tiver o arquivo:</span><label class="btn sec peq" style="cursor:pointer;margin:0;justify-self:start">📄 Escolher XML da nota<input type="file" id="cpXml" accept=".xml,text/xml,application/xml" style="display:none"></label><span class="nota" id="cpXmlN" style="margin:0"></span></div>`}
    <label>Fornecedor<input id="cpForn" list="cpForns" autocomplete="off" placeholder="${soConta?"Ex.: Coelba, aluguel, Galvaminas":"Ex.: Galvaminas"}"><datalist id="cpForns">${nomesFor().map(f=>`<option value="${esc(f)}">`).join("")}</datalist></label>
    ${g(`<label>Nº da nota fiscal${soConta?" / documento":""} (opcional)<input id="cpNF" inputmode="numeric" placeholder="Ex.: 12345"></label>`+(soConta?"":`<label>Data da compra<input type="date" id="cpData" value="${hoje()}"></label>`))}
    <label>O que foi comprado / descrição<input id="cpDesc" placeholder="${soConta?"Ex.: conta de luz":"Ex.: 6 bobinas 0,43 de 1,20 m"}"></label>
@@ -2577,6 +2577,19 @@ function ligaForm(soConta){const ops=produtos_.filter(p=>p.ativo!==false).sort((
   ["cpParc","cpVal","cpVenc","cpDias"].forEach(i=>$(i)&&$(i).addEventListener("input",()=>upd()));["cpFrete","cpDescV"].forEach(i=>$(i)&&$(i).addEventListener("input",()=>upd(true)));
   if($("cpPag"))$("cpPag").onchange=()=>upd();if($("cpRep"))$("cpRep").onchange=()=>upd();upd();
   if($("cpAddIt"))$("cpAddIt").onclick=()=>{cpItens.push({prodId:"",nome:"",qtd:0,custo:0});desenha();$("cpItens").querySelector(`[data-ip="${cpItens.length-1}"]`).focus()};
+  let cpChaveV="",cpCnpj="";
+  if($("cpChave"))$("cpChave").oninput=()=>{const d=soDig($("cpChave").value);cpChaveV="";cpCnpj="";
+    if(d.length<44){$("cpChaveN").textContent=d.length?`${d.length} de 44 números.`:"";return}
+    if(d.length>44){$("cpChaveN").textContent="Tem números a mais. A chave tem 44 números.";return}
+    let sm=0,pe=2;for(let i=42;i>=0;i--){sm+=+d[i]*pe;pe=pe===9?2:pe+1}const r=sm%11,dv=r<2?0:11-r;
+    if(dv!==+d[43]){$("cpChaveN").textContent="Essa chave não confere. Veja se algum número foi digitado errado.";return}
+    const aa=d.slice(2,4),mm=d.slice(4,6),cnpj=d.slice(6,20),serie=+d.slice(22,25),nnf=+d.slice(25,34);cpChaveV=d;cpCnpj=cnpj;
+    $("cpNF").value=String(nnf);const f=forCad.find(x=>soDig(x.doc)===cnpj),cnpjF=cnpj.replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/,"$1.$2.$3/$4-$5");
+    if(f)$("cpForn").value=f.nome;
+    if($("cpData")&&$("cpData").value.slice(0,7)!=="20"+aa+"-"+mm)$("cpData").value="20"+aa+"-"+mm+"-01";
+    if(!$("cpDesc").value)$("cpDesc").value="NF "+nnf;
+    $("cpChaveN").innerHTML=`✓ Nota nº <b>${nnf}</b> (série ${serie}), emitida em ${mm}/20${aa}. CNPJ ${cnpjF}: `+(f?`fornecedor <b>${esc(f.nome)}</b>.`:`<span style="color:var(--vm-t)">fornecedor não está no cadastro. Digite o nome dele acima; ele vai ser cadastrado com esse CNPJ.</span>`)+` Agora preencha o valor${soConta?" e os vencimentos":", os itens e o pagamento"}.`;
+    if(!f)$("cpForn").focus();else $("cpVal").focus()};
   if($("cpXml"))$("cpXml").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;
     try{const x=new DOMParser().parseFromString(await f.text(),"text/xml");if(x.getElementsByTagName("parsererror").length||!x.getElementsByTagName("infNFe").length&&!x.getElementsByTagName("nNF").length)throw 0;
       const g=(el,t)=>el?.getElementsByTagName(t)[0]?.textContent?.trim()||"",nx=v=>num(String(v||"").replace(".",","));
@@ -2599,8 +2612,8 @@ function ligaForm(soConta){const ops=produtos_.filter(p=>p.ativo!==false).sort((
     const rep=soConta&&$("cpRep").checked,pz=soConta||$("cpPag").value==="prazo",n=pz&&!rep?+$("cpParc").value:1,venc=pz?$("cpVenc").value:"",data=soConta?hoje():($("cpData").value||hoje()),dd=Math.max(1,+$("cpDias").value||30);
     if(pz&&!venc){$("cpErr").textContent="Escolha o vencimento.";return}
     $("cpSalvar").disabled=true;const t=Date.now().toString(36);
-    try{let compraId="";await garanteFor(forn);
-      if(!soConta){compraId="cmp-"+t;const cd={fornecedor:forn,nf,descricao:desc,categoria:cat,valor:v,frete:num($("cpFrete").value),desconto:num($("cpDescV").value),itens:its.map(i=>({prodId:i.prodId,nome:i.nome||i.nomeNF,unidade:i.unidade||"",qtd:num(i.qtd),custo:num(i.custo)})),data,pagamento:pz?"prazo":"vista",forma:pz?"Boleto":$("cpForma").value,parcelas:n,criadoEm:Date.now(),criadoPor:usuario};
+    try{let compraId="";await garanteFor(forn,cpCnpj);
+      if(!soConta){compraId="cmp-"+t;const cd={fornecedor:forn,nf,chave:cpChaveV,descricao:desc,categoria:cat,valor:v,frete:num($("cpFrete").value),desconto:num($("cpDescV").value),itens:its.map(i=>({prodId:i.prodId,nome:i.nome||i.nomeNF,unidade:i.unidade||"",qtd:num(i.qtd),custo:num(i.custo)})),data,pagamento:pz?"prazo":"vista",forma:pz?"Boleto":$("cpForma").value,parcelas:n,criadoEm:Date.now(),criadoPor:usuario};
         await db.doc("compras/"+compraId).set(cd);compras.push({id:compraId,...cd});
         const mot=`compra${nf?" NF "+nf:""} · ${forn}`;
         for(const i of its.filter(y=>y.prodId==="__novo")){const d={codigo:novoCodigo(),nome:i.nomeNF||i.nome,categoria:"Outro",venda:0,fornecedor:forn,unidade:i.unidade||"unidade",custo:num(i.custo),estoque:num(i.qtd),minimo:"",obs:"",ativo:true,criadoEm:Date.now(),movs:[{tipo:"entrada",qtd:num(i.qtd),em:Date.now(),usuario,motivo:mot}]},pid="prod-"+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
@@ -2610,7 +2623,7 @@ function ligaForm(soConta){const ops=produtos_.filter(p=>p.ativo!==false).sort((
       const base=Math.floor(v/n*100)/100,serie=rep?"s"+t:"";
       const usaDup=pz&&!rep&&cpDups.length===n&&Math.abs(cpDups.reduce((a,d)=>a+d.valor,0)-v)<0.05;
       for(let i=0;i<n;i++){const val=usaDup?cpDups[i].valor:i===n-1?Math.round((v-base*(n-1))*100)/100:base,id=rep?"rec-"+serie+"-"+venc.slice(0,7):"cta-"+t+"-"+i;
-        const d={compraId,fornecedor:forn,nf,descricao:desc,categoria:cat,valor:val,...(rep?{serie,recorrente:true}:{parcela:i+1,parcelas:n}),vencimento:usaDup?cpDups[i].venc:pz?addDias(venc,i*dd):data,status:pz?"aberto":"pago",pagoEm:pz?"":data,valorPago:pz?0:val,forma:pz?"":$("cpForma").value,criadoEm:Date.now(),criadoPor:usuario};
+        const d={compraId,fornecedor:forn,nf,chave:cpChaveV,descricao:desc,categoria:cat,valor:val,...(rep?{serie,recorrente:true}:{parcela:i+1,parcelas:n}),vencimento:usaDup?cpDups[i].venc:pz?addDias(venc,i*dd):data,status:pz?"aberto":"pago",pagoEm:pz?"":data,valorPago:pz?0:val,forma:pz?"":$("cpForma").value,criadoEm:Date.now(),criadoPor:usuario};
         await db.doc("contas/"+id).set(d);contasP.push({id,...d})}
       if(rep)await recorrentes();
       aviso(rep?"Conta salva. Ela vai se repetir todo mês.":pz?`Salvo: ${n} parcela${n>1?"s":""} em contas a pagar${its.length?` e ${its.length} ite${its.length>1?"ns":"m"} no estoque`:""}.`:`Compra salva como paga${its.length?` e ${its.length} ite${its.length>1?"ns":"m"} no estoque`:""}.`);finForm=null;finAba=pz?"pagar":finAba;financeiro();avisoBoletos();
@@ -2682,7 +2695,9 @@ function formPes(tipo,p){const cli=tipo==="cli",P=PES[tipo];p=p||{};$("jpTit").t
     const id=p.cad&&p.id?p.id:(cli?"cli-":"for-")+Date.now().toString(36)+Math.random().toString(36).slice(2,6);$("pfOk").disabled=true;
     try{await db.doc(P.col+"/"+id).set(d);const k=L.findIndex(x=>x.id===id);k<0?L.push({id,...d}):L[k]={id,...d};aviso((cli?"Cliente":"Fornecedor")+" salvo.");verPes(tipo,{id,...d,cad:true});if(vista==="pes")pessoas()}catch(e){aviso("Não foi possível salvar.");$("pfOk").disabled=false}};
   $("janelaPes").classList.remove("oculto");setTimeout(()=>$("pfNome")&&$("pfNome").focus(),50)}
-async function garanteFor(nome){if(!nome||forCad.some(f=>semAc(f.nome||"")===semAc(nome)))return;const id="for-"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),d={nome,telefone:"",doc:"",contato:"",cidade:"",pix:"",obs:"",criadoEm:Date.now(),criadoPor:usuario};
+async function garanteFor(nome,cnpj){if(!nome)return;const ja=forCad.find(f=>semAc(f.nome||"")===semAc(nome));
+  if(ja){if(cnpj&&!soDig(ja.doc)){const d={...ja,doc:cnpj.replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/,"$1.$2.$3/$4-$5")};delete d.id;try{await db.doc("fornecedores/"+ja.id).set(d);ja.doc=d.doc}catch(e){}}return}
+  const id="for-"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),d={nome,telefone:"",doc:cnpj?cnpj.replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/,"$1.$2.$3/$4-$5"):"",contato:"",cidade:"",pix:"",obs:"",criadoEm:Date.now(),criadoPor:usuario};
   try{await db.doc("fornecedores/"+id).set(d);forCad.push({id,...d})}catch(e){}}
 // ===== Fotos (nota e boleto) =====
 function fotoPeq(file,max=1200,q=.62){return new Promise((ok,er)=>{const r=new FileReader();r.onerror=er;r.onload=()=>{const im=new Image();im.onerror=er;im.onload=()=>{const s=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext("2d").drawImage(im,0,0,c.width,c.height);ok(c.toDataURL("image/jpeg",q))};im.src=r.result};r.readAsDataURL(file)})}
