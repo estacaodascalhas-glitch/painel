@@ -2874,10 +2874,17 @@ function visaoGeral(){const el=$("visaoGeral");if(!el)return;const h=hoje(),m=h.
    <div><small>Contas a pagar</small><strong style="color:var(--vm-t)">${brl(pagH)}</strong><em>vence hoje · no mês ${brl(pagM)}</em></div>
    <div><small>Faturamento</small><strong>${brl(fatH)}</strong><em>hoje · no mês ${brl(fatM)}</em></div>`}
 function avisosIni(){const el=$("avisosIni");if(!el)return;const agora=Date.now(),L=[];
-  const pf=orcs.filter(o=>o.pedido&&!o.faturadoEm&&o.status!=="recusado");
-  if(pf.length)L.push([`${pf.length} pedido${pf.length>1?"s":""} de venda ainda não faturado${pf.length>1?"s":""}`,()=>abreLista("Pedidos não faturados",pf.length+" pedido(s)",pf.map(itOrc),"")]);
-  const sr=orcs.filter(o=>!o.pedido&&!o.pedidoId&&o.status==="aguardando_cliente"&&(o.enviadoEm||0)&&agora-o.enviadoEm>7*864e5);
-  if(sr.length)L.push([`${sr.length} orçamento${sr.length>1?"s":""} enviado${sr.length>1?"s":""} há mais de 7 dias sem resposta`,()=>abreLista("Sem resposta há mais de 7 dias","Vale chamar o cliente no WhatsApp",sr.map(itOrc),"")]);
+  const ult=o=>Math.max(o.criadoEm||0,o.atualizadoEm||0,o.enviadoEm||0,o.faturadoEm||0,...(o.historico||[]).map(h=>h.em||0)),dias=o=>Math.floor((agora-ult(o))/864e5);
+  const it2=o=>({...itOrc(o),s:`${nomeSt(o)} · sem mexer há ${dias(o)} dia${dias(o)===1?"":"s"}`});
+  const aberto=o=>!o.pedido&&!o.pedidoId&&!o.interno&&!(ehD(o)&&o.faturadoEm);
+  const ne=orcs.filter(o=>aberto(o)&&o.status==="rascunho"&&!o.enviadoEm&&agora-ult(o)>864e5).sort((a,b)=>ult(a)-ult(b));
+  if(ne.length)L.push([`${ne.length} orçamento${ne.length>1?"s":""} não enviado${ne.length>1?"s":""} ao cliente`,()=>abreLista("Orçamentos não enviados","Lançados e ainda não mandados para o cliente",ne.map(it2),"")]);
+  const sr=orcs.filter(o=>aberto(o)&&["enviado","aguardando_cliente","aguardando_aprovacao"].includes(o.status)&&agora-ult(o)>3*864e5).sort((a,b)=>ult(a)-ult(b));
+  if(sr.length)L.push([`${sr.length} orçamento${sr.length>1?"s":""} em aberto aguardando atualização`,()=>abreLista("Orçamentos em aberto aguardando atualização","Enviados e sem mexer há mais de 3 dias: chame o cliente ou feche como recusado",sr.map(it2),"")]);
+  const pf=orcs.filter(o=>o.pedido&&!o.faturadoEm&&o.status!=="recusado").sort((a,b)=>ult(a)-ult(b));
+  if(pf.length)L.push([`${pf.length} pedido${pf.length>1?"s":""} de venda sem faturar`,()=>abreLista("Pedidos sem faturar","Fature quando o cliente fechar",pf.map(it2),"")]);
+  const pr=orcs.filter(o=>ehD(o)&&o.etapa==="finalizado"&&agora-(o.etapaEm?.finalizado||ult(o))>3*864e5);
+  if(pr.length)L.push([`${pr.length} material${pr.length>1?"is":""} pronto${pr.length>1?"s":""} há mais de 3 dias sem retirar ou entregar`,()=>abreLista("Prontos e não retirados","Avise o cliente",pr.map(it2),"")]);
   const bx=(typeof produtos_!=="undefined"?produtos_:[]).filter(p=>p.ativo!==false&&!num(p.corte)&&p.minimo!==""&&p.minimo!=null&&num(p.estoque)<num(p.minimo));
   if(bx.length)L.push([`${bx.length} produto${bx.length>1?"s":""} abaixo do estoque mínimo`,()=>abreLista("Estoque baixo","Hora de comprar",bx.map(p=>({t:p.nome,s:`tem ${fmtN(num(p.estoque))} · mínimo ${fmtN(num(p.minimo))}`,v:"",cor:"vm",go:()=>{prModo="lista";ir("produtos")}})),"")]);
   el.innerHTML=L.length?`<div class="avs"><b>Avisos</b>${L.map((x,i)=>`<button type="button" data-av="${i}"><span aria-hidden="true">•</span><span>${esc(x[0])}</span><span style="margin-left:auto">Ver ›</span></button>`).join("")}</div>`:"";
