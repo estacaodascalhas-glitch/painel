@@ -1172,6 +1172,11 @@ function fatVarios(){const l=orcs.filter(o=>o.pedido&&!o.faturadoEm&&o.status!==
         historico:[...(o.historico||[]),{status:"aprovado",usuario,em:Date.now(),total:c.total,obs:`Pedido faturado (em lote) · ${fm}${v>0?" · recebido "+brl(v):""}`}]};delete doc.id;
       try{await db.doc("orcamentos/"+o.id).set(doc);Object.assign(o,doc);n++}catch(e){}}
     $("janelaPes").classList.add("oculto");aviso(`${n} pedido${n===1?"":"s"} faturado${n===1?"":"s"}.`);lista()}}
+function botaoRecusar(o,c){const ac=document.querySelector("#vDet .acoes");if(!ac)return;const b=document.createElement("button");b.className="btn sec";b.type="button";b.textContent="Fechar como recusado";
+  b.title="O cliente não aprovou ou não respondeu";ac.appendChild(b);
+  b.onclick=async()=>{if(!b.dataset.ok){b.dataset.ok=1;b.textContent="Toque de novo para fechar como recusado";b.classList.add("acc");setTimeout(()=>{if(b.isConnected){delete b.dataset.ok;b.textContent="Fechar como recusado";b.classList.remove("acc")}},5000);return}b.disabled=true;
+    const doc={...o,status:"recusado",fechadoEm:Date.now(),historico:[...(o.historico||[]),{status:"recusado",usuario,em:Date.now(),total:c.total,obs:"Fechado: o cliente não aprovou"}]};delete doc.id;
+    try{await db.doc("orcamentos/"+o.id).set(doc);Object.assign(o,doc);aviso("Orçamento fechado como recusado. Saiu dos avisos.");detalhe()}catch(e){aviso("Não foi possível salvar.");b.disabled=false}}}
 function marcaPedido(o){const v=$("vDet"),t=v&&v.querySelector(".topo");if(!t)return;const og=o.origem&&orcs.find(x=>x.id===o.origem);
   const d=document.createElement("div");d.className="prod-box ok";d.style.margin="0 0 14px";d.innerHTML=`<span><b>Pedido de venda ${numTxt(o)}</b> · ${esc(SUB_NOME[subDe(o)]||"")}${og?` · gerado do orçamento nº ${esc(numTxt(og))}`:""}</span>${og?`<button class="btn sec peq" id="bVerOrcO">Ver orçamento</button>`:""}`;
   t.after(d);if(og)$("bVerOrcO").onclick=()=>ir("det",og.id);
@@ -1740,6 +1745,7 @@ function detalhe(){
     }}
   if(o.v2&&!o.pedido)painelPedido(o,c);
   if(o.pedido)marcaPedido(o);
+  if(!o.pedido&&!o.pedidoId&&!o.interno&&["rascunho","enviado","aguardando_cliente","aguardando_aprovacao"].includes(o.status))botaoRecusar(o,c);
   v.querySelectorAll("[data-enc]").forEach(b=>b.onclick=()=>abreEncaminhar(o,osDe(o)));v.querySelectorAll("[data-vorig]").forEach(b=>b.onclick=()=>ir("det",b.dataset.vorig));v.querySelectorAll("[data-vprod]").forEach(b=>b.onclick=()=>ir("det",b.dataset.vprod));
   $("bSt").onclick=async()=>{
     let s=$("dSt").value;const virouEnv=s==="enviado";if(virouEnv)s="aguardando_cliente";const ex=$("dExec").value,hr=ex?$("dHora").value:"",mudouEx=ex!==(o.execucao||"")||hr!==(o.horaExec||"");
