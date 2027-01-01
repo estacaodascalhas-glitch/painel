@@ -419,6 +419,17 @@ body.perf-producao #bFat1,body.perf-producao #bFaturar,body.perf-producao #bRece
 body.perf-producao .sp-col,body.perf-producao #vDet .textos>div:first-child{display:none!important}
 body.perf-financeiro #bEditar,body.perf-financeiro #bDuplicar,body.perf-financeiro #bFat1,body.perf-financeiro #bFaturar,body.perf-financeiro .prod-box,
 body.perf-financeiro details:has(#bDesc),body.perf-financeiro details:has(#dSt),body.perf-financeiro .cx-pedido{display:none!important}
+
+/* fotos do desenho */
+.fotos{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
+.foto{position:relative;width:110px;height:110px;border-radius:10px;overflow:hidden;border:1px solid var(--lin);background:var(--pan);cursor:zoom-in}
+.foto img{width:100%;height:100%;object-fit:cover;display:block}
+.foto .fpag{position:absolute;left:6px;top:6px;background:rgba(0,0,0,.65);color:#fff;font-size:12px;font-weight:700;padding:2px 7px;border-radius:20px}
+.foto .fx{position:absolute;right:4px;top:4px;border:0;background:rgba(0,0,0,.65);color:#fff;border-radius:20px;font-size:12px;padding:3px 8px;cursor:pointer}
+.foto .fcarr{position:absolute;inset:0;display:grid;place-items:center;font-size:12px;color:var(--mut,#888)}
+#verFoto{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px}
+#verFoto img{max-width:100%;max-height:calc(100vh - 90px);object-fit:contain;touch-action:pinch-zoom}
+#verFoto .vfb{display:flex;gap:10px;margin-top:10px;align-items:center;color:#fff}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -550,6 +561,12 @@ body.perf-financeiro details:has(#bDesc),body.perf-financeiro details:has(#dSt),
         <div class="grade">
           <label>Forma de pagamento<textarea id="oPag"></textarea></label>
           <label>Observações<textarea id="oObs" style="min-height:140px"></textarea></label>
+        </div>
+        <div id="oFotosBox">
+          <h3 style="margin-bottom:6px">Fotos do desenho</h3>
+          <p class="nota" style="margin:0 0 10px">Tire foto ou escolha do celular. Pode anexar várias páginas.</p>
+          <label class="btn sec" style="display:inline-flex;cursor:pointer">+ Anexar fotos<input type="file" id="oFotos" accept="image/*" multiple style="display:none"></label>
+          <div id="oFotosPrev" class="fotos"></div>
         </div>
         <div id="oErr" class="err" role="alert"></div>
         <div class="acoes">
@@ -1313,7 +1330,8 @@ function editaItem(d){const v=valItem(d),e=linhaItem(v,true);e.querySelector(".i
   $("itemEntrada").innerHTML="";$("itemEntrada").append(e);e.scrollIntoView({behavior:"smooth",block:"center"});somar()}
 $("bCancelar").onclick=()=>editando?ir("det",editando):formD?ir("dobras"):ir("painel");
 
-function abrirForm(o){
+$("oFotos").addEventListener("change",async e=>{const n=await addFotos(e.target.files,fotosForm);e.target.value="";if(n){desenhaFotosForm();aviso(n>1?`${n} fotos prontas. Serão salvas junto com o orçamento.`:"Foto pronta. Será salva junto com o orçamento.")}});
+function abrirForm(o){iniciaFotosForm(o);
   editando=o?o.id:null;formD=o?ehD(o):modoD;if(o){novoSub=subDe(o);novoPed=!!o.pedido}else if(!novoSub)novoSub=formD?"producao":"servico";
   {const sb=$("oSubD");if(sb){sb.textContent=SUB_NOME[novoSub]||"";sb.parentElement.classList.toggle("oculto",!SUB_NOME[novoSub])}const pdL=$("oPDobL");if(pdL){pdL.classList.toggle("oculto",novoSub!=="dobra");$("oPDob").value=PRECO_DOBRA?fmtV(PRECO_DOBRA):""}}
   $("fTitulo").textContent=formD?(o?`Editar venda de material nº ${numTxt(o)}`:"Nova venda de material"):(o?`Editar orçamento nº ${o.numero}`:"Novo orçamento");
@@ -1623,6 +1641,7 @@ $("fOrc").addEventListener("submit",async e=>{
       doc={...f,...ext,numero,total,status:novoPed?"aprovado":"rascunho",criadoPor:usuario,criadoEm:Date.now(),historico:[{status:"rascunho",usuario,em:Date.now(),total,obs:ehD(f)?"Orçamento de material lançado":"Orçamento lançado"}]};
     }
     delete doc.id;
+    if(fotosForm.length||fotosTirar.length||(doc.anexos&&doc.anexos.length)){if(fotosForm.some(f=>f.data))aviso("Salvando fotos…");doc.anexos=await gravaFotos(id,fotosForm,fotosTirar);fotosTirar=[]}
     await db.doc("orcamentos/"+id).set(doc);
     aviso(editando?"Atualizado.":doc.pedido?`Pedido de venda nº PV${doc.pv} lançado.`:`Orçamento nº ${numTxt(doc)} lançado (${(SUB_NOME[doc.sub]||"").toLowerCase()}).`);
     const novo={id,...doc};const k=orcs.findIndex(o=>o.id===id);k<0?orcs.push(novo):orcs[k]=novo;
@@ -1795,6 +1814,7 @@ function detalhe(){
         b.innerHTML=`<h3 style="margin:0 0 6px"><span class="passo">1</span>${o.pedido?"Pedido aguardando faturamento":"Venda ainda não faturada"}</h3><p class="nota" style="margin:0 0 10px">${o.sub==="balcao"?"Ao faturar, os produtos saem do estoque.":"Não conta no caixa e não vai para a produção até faturar. Pode mandar pelo WhatsApp e negociar à vontade."}</p><button class="btn acc" id="bFat1">Faturar pedido</button>`;
         lado.insertBefore(b,lado.firstChild);$("bFat1").onclick=()=>abreFaturar(o,c)}
     }}
+  try{fotosDet(o)}catch(e){console.error(e)}
   if(o.v2&&!o.pedido)painelPedido(o,c);
   if(o.pedido)marcaPedido(o);
   if(!o.pedido&&!o.pedidoId&&!o.interno&&["rascunho","enviado","aguardando_cliente","aguardando_aprovacao"].includes(o.status))botaoRecusar(o,c);
@@ -3316,6 +3336,50 @@ $("bFator").onclick=async()=>{const f=num($("pFator").value),fc=num($("pFatorC")
 
 
 
+
+/* ---------- fotos do desenho ---------- */
+const FOTO_CACHE={};let fotosForm=[],fotosTirar=[];
+function comprimeFoto(file,max=1500,q=.68){return new Promise((ok,er)=>{const fr=new FileReader();fr.onerror=er;fr.onload=()=>{const im=new Image();im.onerror=er;im.onload=()=>{
+  let w=im.naturalWidth,h=im.naturalHeight;const k=Math.min(1,max/Math.max(w,h));w=Math.round(w*k);h=Math.round(h*k);
+  const c=document.createElement("canvas");c.width=w;c.height=h;const g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,w,h);g.drawImage(im,0,0,w,h);ok(c.toDataURL("image/jpeg",q))};im.src=fr.result};fr.readAsDataURL(file)})}
+function lerAnexo(id){if(FOTO_CACHE[id])return Promise.resolve(FOTO_CACHE[id]);const r=db.doc("anexos/"+id);
+  if(r.get)return r.get().then(x=>{const d=x.exists?x.data():null;if(d&&d.data)FOTO_CACHE[id]=d.data;return d?d.data:null});
+  return new Promise(ok=>{let un=null,feito=false;un=r.onSnapshot(x=>{if(feito)return;feito=true;const d=x.exists?x.data():null;if(d&&d.data)FOTO_CACHE[id]=d.data;ok(d?d.data:null);setTimeout(()=>{try{un&&un()}catch(e){}},0)},()=>ok(null))})}
+function miniatura(f,i,comX){const el=document.createElement("div");el.className="foto";el.innerHTML=`<span class="fcarr">carregando…</span><span class="fpag">${i+1}</span>${comX?`<button type="button" class="fx" aria-label="Tirar foto ${i+1}">tirar</button>`:""}`;
+  const poe=src=>{if(!src){el.querySelector(".fcarr").textContent="sem foto";return}const im=new Image();im.alt=`Página ${i+1} do desenho`;im.src=src;el.insertBefore(im,el.firstChild);el.querySelector(".fcarr").remove()};
+  if(f.data)poe(f.data);else lerAnexo(f.id).then(poe);return el}
+function abreFoto(lista,i){let tec=()=>{};const fe=()=>{document.getElementById("verFoto")?.remove();removeEventListener("keydown",tec)};fe();
+  const v=document.createElement("div");v.id="verFoto";v.setAttribute("role","dialog");v.setAttribute("aria-label","Foto do desenho");
+  const mostra=async()=>{v.innerHTML=`<img alt="Página ${i+1} do desenho"><div class="vfb">${lista.length>1?`<button class="btn sec peq" id="vfA">‹ Anterior</button>`:""}<span>Página ${i+1} de ${lista.length}</span>${lista.length>1?`<button class="btn sec peq" id="vfP">Próxima ›</button>`:""}<button class="btn acc peq" id="vfF">Fechar</button></div>`;
+    const f=lista[i];v.querySelector("img").src=f.data||await lerAnexo(f.id)||"";
+    v.querySelector("#vfF").onclick=fe;if(v.querySelector("#vfA")){v.querySelector("#vfA").onclick=()=>{i=(i-1+lista.length)%lista.length;mostra()};v.querySelector("#vfP").onclick=()=>{i=(i+1)%lista.length;mostra()}}};
+  tec=e=>{if(e.key==="Escape")fe();if(e.key==="ArrowRight"&&lista.length>1){i=(i+1)%lista.length;mostra()}if(e.key==="ArrowLeft"&&lista.length>1){i=(i-1+lista.length)%lista.length;mostra()}};
+  v.addEventListener("click",e=>{if(e.target===v)fe()});addEventListener("keydown",tec);document.body.append(v);mostra()}
+function desenhaFotosForm(){const box=$("oFotosPrev");if(!box)return;box.innerHTML="";
+  fotosForm.forEach((f,i)=>{const el=miniatura(f,i,true);el.onclick=e=>{if(e.target.closest(".fx"))return;abreFoto(fotosForm,i)};
+    el.querySelector(".fx").onclick=()=>{const [x]=fotosForm.splice(i,1);if(x.id)fotosTirar.push(x.id);desenhaFotosForm()};box.append(el)})}
+function iniciaFotosForm(o){fotosForm=(o&&Array.isArray(o.anexos)?o.anexos:[]).map(a=>({...a}));fotosTirar=[];if($("oFotos"))$("oFotos").value="";desenhaFotosForm()}
+async function addFotos(files,alvo){const l=[];for(const f of [...files]){if(!/^image\//.test(f.type)&&!/\.(jpe?g|png|heic|webp)$/i.test(f.name))continue;
+  try{l.push({data:await comprimeFoto(f),nome:f.name||"foto.jpg"})}catch(e){aviso("Não foi possível ler uma das fotos.")}}alvo.push(...l);return l.length}
+async function gravaFotos(orcId,lista,tirar){const out=[];let i=0;
+  for(const f of lista){if(f.id&&!f.data){out.push({id:f.id,nome:f.nome||"",em:f.em||0,por:f.por||""});continue}
+    const id="anx-"+Date.now().toString(36)+"-"+(i++)+Math.random().toString(36).slice(2,5);
+    try{await db.doc("anexos/"+id).set({orc:orcId,data:f.data,nome:f.nome||"",por:usuario||"",em:Date.now()});FOTO_CACHE[id]=f.data;out.push({id,nome:f.nome||"",em:Date.now(),por:usuario||""})}
+    catch(e){aviso("Uma foto não foi salva (pode ser grande demais ou sem internet).")}}
+  for(const id of tirar){try{await db.doc("anexos/"+id).delete()}catch(e){}}return out}
+function fotosDet(o){const folha=document.querySelector("#vDet .folha");if(!folha)return;const l=Array.isArray(o.anexos)?o.anexos:[];
+  const sec=document.createElement("div");sec.className="fotos-det";sec.style.cssText="margin-top:16px";
+  sec.innerHTML=`<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><b>Fotos do desenho${l.length?` (${l.length})`:""}</b><label class="btn sec peq" style="cursor:pointer">+ Anexar fotos<input type="file" accept="image/*" multiple style="display:none" id="dFotos"></label></div>${l.length?"":`<p class="nota" style="margin:6px 0 0">Nenhuma foto anexada.</p>`}<div class="fotos"></div>`;
+  const box=sec.querySelector(".fotos");
+  l.forEach((f,i)=>{const el=miniatura(f,i,true);el.onclick=e=>{if(e.target.closest(".fx"))return;abreFoto(l,i)};
+    const bx=el.querySelector(".fx");bx.onclick=async()=>{if(!bx.dataset.ok){bx.dataset.ok=1;bx.textContent="certeza?";return}
+      const nl=l.filter((_,j)=>j!==i);await salvaAnexosOrc(o,await gravaFotos(o.id,nl,[f.id]),"Foto tirada.")};box.append(el)});
+  const ac=folha.querySelector(".acoes");ac?folha.insertBefore(sec,ac):folha.append(sec);
+  sec.querySelector("#dFotos").onchange=async e=>{const novas=[];const n=await addFotos(e.target.files,novas);if(!n)return;aviso("Salvando fotos…");
+    await salvaAnexosOrc(o,await gravaFotos(o.id,[...l,...novas],[]),n>1?`${n} fotos anexadas.`:"Foto anexada.")}}
+async function salvaAnexosOrc(o,anexos,msg){const doc={...o,anexos,atualizadoEm:Date.now()};delete doc.id;
+  try{await db.doc("orcamentos/"+o.id).set(doc);Object.assign(o,{anexos});aviso(msg);if(vista==="det")detalhe()}catch(e){aviso("Não foi possível salvar.")}}
+
 /* ---------- perfis de acesso ---------- */
 const PERFIS={alexandre:"producao",mariana:"financeiro"};
 function semAcP(x){return x.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim()}
@@ -3352,7 +3416,7 @@ function abreJanela(tit,html){$("jpTit").textContent=tit;$("jpCorpo").innerHTML=
 const fechaJanela=()=>$("janelaPes").classList.add("oculto");
 // ---- cópia de segurança
 let segCfg=null;
-async function baixarCopia(){const docs={};Object.entries(MEM).forEach(([p,v])=>{if(!p.startsWith("usuarios/"))docs[p]=v});
+async function baixarCopia(){const docs={};Object.entries(MEM).forEach(([p,v])=>{if(!p.startsWith("usuarios/")&&!p.startsWith("anexos/"))docs[p]=v});
   const n=Object.keys(docs).length;if(!n){aviso("Os dados ainda estão carregando. Tente de novo em alguns segundos.");return false}
   const agora=new Date(),nome=`copia-estacao-das-calhas-${agora.toLocaleDateString("sv-SE")}.json`;
   const txt=JSON.stringify({sistema:"Painel Estação das Calhas",versao:1,geradoEm:agora.toISOString(),geradoPor:usuario,total:n,docs},null,1);
