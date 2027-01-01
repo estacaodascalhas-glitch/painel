@@ -619,6 +619,7 @@ table.semlocal th:nth-child(4),table.semlocal tr:not(.tot) td:nth-child(4){displ
       </div>
       <h2 class="sec-tit cad-g">Pessoas</h2><div class="relcards cadcards"><div class="relcard cadc"><b>Clientes</b><span>Nome, telefone, endereço. Veja o que cada um comprou e deve.</span><span class="jla"><button type="button" class="btn acc peq" data-cad="cliente">+ Novo</button><button type="button" class="btn sec peq" data-cad="lcliente">Ver lista</button></span></div><div class="relcard cadc"><b>Fornecedores</b><span>De quem você compra. Veja compras e boletos de cada um.</span><span class="jla"><button type="button" class="btn acc peq" data-cad="fornecedor">+ Novo</button><button type="button" class="btn sec peq" data-cad="lfornecedor">Ver lista</button></span></div><div class="relcard cadc"><b>Calheiros</b><span>Quem faz a instalação e a comissão.</span><span class="jla"><button type="button" class="btn acc peq" data-cad="calheiro">+ Novo</button><button type="button" class="btn sec peq" data-cad="calheiro">Ver lista</button></span></div></div>
       <h2 class="sec-tit cad-g">Produtos e estoque</h2><div class="relcards cadcards"><div class="relcard cadc"><b>Produto</b><span>Chapas, insumos, ferramentas. Custo, venda e estoque.</span><span class="jla"><button type="button" class="btn acc peq" data-cad="produto">+ Novo</button><button type="button" class="btn sec peq" data-cad="estoque">Ver lista</button></span></div><div class="relcard cadc"><b>Nota fiscal de entrada</b><span>Ler a nota (XML) e dar entrada no estoque.</span><span class="jla"><button type="button" class="btn acc peq" data-cad="nf">+ Novo</button></span></div></div>
+      <h2 class="sec-tit cad-g">Segurança</h2><div class="relcards cadcards"><div class="relcard cadc"><b>Cópia de segurança</b><span>Baixe o banco inteiro num arquivo e guarde fora daqui. Só o Lucas.</span><span class="jla"><button class="btn acc peq" type="button" id="bCopiaCad">Cópia de segurança</button></span></div><div class="relcard cadc"><b>Lixeira</b><span>Tudo o que foi excluído fica aqui e pode voltar.</span><span class="jla"><button class="btn acc peq" type="button" id="bLixeira">Abrir a lixeira</button></span></div><div class="relcard cadc"><b>Entradas no sistema</b><span>Quem entrou, quando e de qual aparelho.</span><span class="jla"><button class="btn acc peq" type="button" id="bAcessos">Ver entradas</button></span></div></div>
       <h2 class="sec-tit cad-g">Dinheiro</h2><div class="relcards cadcards"><div class="relcard cadc"><b>Listas do sistema</b><span>Formas de pagamento, categorias de despesas, situações de OS, multa e juros.</span><span class="jla"><button class="btn acc peq" type="button" id="bListas">Editar listas</button></span></div><div class="relcard cadc"><b>Caixa do dia</b><span>Abrir, lançar e fechar o caixa.</span><span class="jla"><button class="btn acc peq" type="button" id="bCaixaCad">Abrir o caixa</button></span></div><div class="relcard cadc"><b>Compra</b><span>O que você comprou: à vista ou no boleto, com a nota.</span><span class="jla"><button type="button" class="btn acc peq" data-cad="compra">+ Novo</button><button type="button" class="btn sec peq" data-cad="lcompra">Ver lista</button></span></div><div class="relcard cadc"><b>Conta a pagar / boleto</b><span>Boletos, aluguel, luz. Pode repetir todo mês.</span><span class="jla"><button type="button" class="btn acc peq" data-cad="conta">+ Novo</button><button type="button" class="btn sec peq" data-cad="lconta">Ver lista</button></span></div></div>
       <h2 class="sec-tit cad-g">Equipe</h2><div class="relcards cadcards"><div class="relcard cadc"><b>Lembrete / recado</b><span>Avisos para a equipe. Aparecem no Início.</span><span class="jla"><button type="button" class="btn acc peq" data-cad="lembrete">+ Novo</button><button type="button" class="btn sec peq" data-cad="llembrete">Ver lista</button></span></div></div>
     </section>
@@ -936,14 +937,15 @@ function telaEntrada(){$("pTroca").classList.add("oculto");$("lNome").classList.
 }
 const emailDe=u=>u.includes("@")?u:u.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9._-]/g,"")+"@estacaodascalhas.com.br";
 const nomeDe=s=>{const m=s?.user?.user_metadata||{};const n=m.nome||m.name||String(s?.user?.email||"").split("@")[0];return n.charAt(0).toUpperCase()+n.slice(1)};
-function entrouSb(s){usuario=nomeDe(s);ses.set(usuario);$("eSen").value="";if($("app").classList.contains("oculto"))abrirApp()}
+function entrouSb(s){if(ultAtiv()&&Date.now()-ultAtiv()>PARADO_MIN*60000){try{localStorage.removeItem("or_ativ")}catch(e){}window.__sb.auth.signOut();$("dEntrada").textContent="Você saiu porque ficou muito tempo sem usar. Entre de novo.";return}
+  usuario=nomeDe(s);ses.set(usuario);$("eSen").value="";if($("app").classList.contains("oculto"))abrirApp()}
 window.__autenticado.then(entrouSb);
 $("fEntrada").addEventListener("submit",async e=>{
   e.preventDefault();$("eErr").textContent="";
   {const u=$("eUsu").value.trim(),s=$("eSen").value;if(!u||!s){$("eErr").textContent="Preencha usuário e senha.";return}
    $("bEntrar").disabled=true;const {data,error}=await window.__sb.auth.signInWithPassword({email:emailDe(u),password:s});$("bEntrar").disabled=false;
    if(error){$("eErr").textContent=/invalid/i.test(error.message)?"Usuário ou senha incorretos.":"Não foi possível entrar. Verifique a internet e tente de novo.";return}
-   entrouSb(data.session);return}
+   marcaAtiv();entrouSb(data.session);return}
   const u=$("eUsu").value.trim(),s=$("eSen").value;
   if(!u||!s){$("eErr").textContent="Preencha usuário e senha.";return}
   $("bEntrar").disabled=true;
@@ -977,8 +979,8 @@ $("fEntrada").addEventListener("submit",async e=>{
   }catch(err){$("eErr").textContent=typeof err==="string"?err:"Não foi possível entrar. Tente de novo."}
   $("bEntrar").disabled=false;
 });
-function abrirApp(){{const n=String(usuario||"").trim();$("contaNome").textContent=n?n.charAt(0).toUpperCase()+n.slice(1):""}$("entrada").classList.add("oculto");$("app").classList.remove("oculto");ir("painel")}
-$("bSair").addEventListener("click",()=>{window.__sb.auth.signOut().finally(()=>location.reload());ses.set(null);usuario=null;$("app").classList.add("oculto");$("entrada").classList.remove("oculto");telaEntrada()});
+function abrirApp(){{const n=String(usuario||"").trim();$("contaNome").textContent=n?n.charAt(0).toUpperCase()+n.slice(1):""}$("entrada").classList.add("oculto");$("app").classList.remove("oculto");marcaAtiv();anotaEntrada();ir("painel")}
+$("bSair").addEventListener("click",()=>{window.__sb.auth.signOut().finally(()=>location.reload());ses.set(null);usuario=null;entradaAnotada=false;$("app").classList.add("oculto");$("entrada").classList.remove("oculto");telaEntrada()});
 
 /* ---------- navegação ---------- */
 document.addEventListener("input",e=>{if(e.target.id==="oPDob"){PRECO_DOBRA=num(e.target.value);document.querySelectorAll('#itens [data-c=qtd]').forEach(q=>q.dispatchEvent(new Event("input",{bubbles:true})))}});
@@ -1181,7 +1183,7 @@ function painelPedido(o,c){const lado=document.querySelector("#vDet .lado");if(!
   b.innerHTML=`<h3 style="margin:0 0 6px">Cliente aprovou?</h3><p class="nota" style="margin:0 0 10px">O orçamento não é faturado. Quando o cliente aprovar, gere o <b>pedido de venda</b>: ${subDe(o)==="servico"?"a ordem de serviço é criada sozinha e o pedido é faturado.":"o pedido é faturado e vai para a produção."}</p><button class="btn acc" id="bGerPed">Gerar pedido de venda</button>`;
   lado.insertBefore(b,lado.firstChild);
   $("bGerPed").onclick=async()=>{const bt=$("bGerPed");if(!bt.dataset.ok){bt.dataset.ok=1;bt.textContent="Toque de novo para confirmar";return}bt.disabled=true;await gerarPedido(o)}}
-document.addEventListener("click",e=>{if(e.target.id==="bListas")editaListas();if(e.target.id==="bCaixaCad"){finAba="caixa";finForm=null;ir("fin")}});
+document.addEventListener("click",e=>{if(e.target.id==="bCopiaCad")telaCopia();if(e.target.id==="bLixeira")telaLixeira();if(e.target.id==="bAcessos")telaAcessos();if(e.target.id==="bListas")editaListas();if(e.target.id==="bCaixaCad"){finAba="caixa";finForm=null;ir("fin")}});
 function editaListas(){$("jpTit").textContent="Listas do sistema";
   $("jpCorpo").innerHTML=`<p class="nota" style="margin:8px 0">Uma opção por linha.</p><label>Formas de pagamento<textarea id="lsF" rows="7">${esc(FORMAS.join("\n"))}</textarea></label>
    <label style="margin-top:10px;display:block">Situações da ordem de serviço<textarea id="lsO" rows="5">${esc(OS_SIT.join("\n"))}</textarea></label>
@@ -2954,6 +2956,7 @@ function avisosIni(){const el=$("avisosIni");if(!el)return;const agora=Date.now(
   if(pr.length)L.push([`${pr.length} material${pr.length>1?"is":""} pronto${pr.length>1?"s":""} há mais de 3 dias sem retirar ou entregar`,()=>abreLista("Prontos e não retirados","Avise o cliente",pr.map(it2),"")]);
   const bx=(typeof produtos_!=="undefined"?produtos_:[]).filter(p=>p.ativo!==false&&!num(p.corte)&&p.minimo!==""&&p.minimo!=null&&num(p.estoque)<num(p.minimo));
   if(bx.length)L.push([`${bx.length} produto${bx.length>1?"s":""} abaixo do estoque mínimo`,()=>abreLista("Estoque baixo","Hora de comprar",bx.map(p=>({t:p.nome,s:`tem ${fmtN(num(p.estoque))} · mínimo ${fmtN(num(p.minimo))}`,v:"",cor:"vm",go:()=>{prModo="lista";ir("produtos")}})),"")]);
+  if(ehDono()&&segCfg!==undefined){const uc=segCfg?.ultimaCopia,d=uc?Math.floor((agora-uc)/864e5):null;if(!uc||d>=7)L.unshift([uc?`Faz ${d} dias que não é feita cópia de segurança — baixar agora`:"Nenhuma cópia de segurança feita ainda — baixar agora",()=>telaCopia()])}
   el.innerHTML=L.length?`<div class="avs"><b>Avisos</b>${L.map((x,i)=>`<button type="button" data-av="${i}"><span aria-hidden="true">•</span><span>${esc(x[0])}</span><span style="margin-left:auto">Ver ›</span></button>`).join("")}</div>`:"";
   el.querySelectorAll("[data-av]").forEach(b=>b.onclick=()=>L[+b.dataset.av][1]())}
 function avisoBoletos(){const el=$("avisoBol");if(!el)return;const h=hoje(),ab=contasP.filter(ehAberta),venc=ab.filter(c=>c.vencimento<h),prox=ab.filter(c=>c.vencimento>=h&&c.vencimento<=addDias(h,7));
@@ -3300,12 +3303,93 @@ function simular(){const c=num($("pCorte").value),m=num($("pMetros").value);
 $("bFator").onclick=async()=>{const f=num($("pFator").value),fc=num($("pFatorC").value),fp=num($("pFatorP").value)||0.65,pf=num($("pPctF").value)||50;if(!(f>0)){aviso("Informe um fator de venda maior que zero.");return}
   try{await db.doc("config/precos").set({fator:f,fatorCusto:fc,fatorProf:fp,pctFinal:pf,precoDobra:PRECO_DOBRA,atualizadoEm:Date.now(),usuario});FATOR=f;FATOR_CUSTO=fc;FATOR_PROF=fp;PCT_FINAL=pf;precos();aviso("Fatores salvos.")}catch(e){aviso("Não foi possível salvar.")}};
 
+
+/* ---------- segurança: memória, lixeira, cópia, entradas, saída automática ---------- */
+const DONO="Lucas",MEM={},COL_NOME={orcamentos:"Orçamento / pedido",ordens:"Ordem de serviço",clientes:"Cliente",fornecedores:"Fornecedor",produtos:"Produto",compras:"Compra",contas:"Conta a pagar",lembretes:"Lembrete",calheiros:"Calheiro",caixa:"Caixa",config:"Configuração"};
+const ehDono=()=>String(usuario||"").toLowerCase()===DONO.toLowerCase();
+function comLixeira(d){if(!d)return d;const guarda=(p,v)=>{if(v===undefined)delete MEM[p];else MEM[p]=v};
+  return{collection(c){const r=d.collection(c);return{onSnapshot(cb,er){return r.onSnapshot(sn=>{try{const vistos=new Set();sn.docs.forEach(x=>{const p=c+"/"+x.id;vistos.add(p);MEM[p]=x.data()});Object.keys(MEM).forEach(p=>{if(p.startsWith(c+"/")&&!vistos.has(p))delete MEM[p]})}catch(e){}cb(sn)},er)}}},
+    doc(path){const r=d.doc(path);return{
+      async set(v){await r.set(v);guarda(path,JSON.parse(JSON.stringify(v)))},
+      get:r.get?(async()=>{const x=await r.get();guarda(path,x.exists?x.data():undefined);return x}):undefined,
+      onSnapshot(cb,er){return r.onSnapshot(sn=>{try{guarda(path,sn.exists?sn.data():undefined)}catch(e){}cb(sn)},er)},
+      async delete(){const col=path.split("/")[0];
+        if(col!=="lixeira"&&col!=="acessos"){let v=MEM[path];if(v===undefined&&r.get){try{const x=await r.get();if(x.exists)v=x.data()}catch(e){}}
+          if(v!==undefined){const id=Date.now()+"-"+path.replace(/[^a-zA-Z0-9_-]/g,"_");await d.doc("lixeira/"+id).set({path,col,dados:v,apagadoPor:usuario||"",apagadoEm:Date.now()})}}
+        await r.delete();guarda(path,undefined)}}}}}
+const nomeItem=(col,v)=>{v=v||{};const n=v.cliente||v.fornecedor||v.nome||v.descricao||v.texto||v.titulo||"";const num_=v.pv?"PV "+v.pv:v.numero?"Nº "+v.numero:"";return[num_,n].filter(Boolean).join(" · ")||"(sem nome)"};
+const quandoS=t=>t?new Date(t).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"}):"";
+function abreJanela(tit,html){$("jpTit").textContent=tit;$("jpCorpo").innerHTML=html;$("janelaPes").classList.remove("oculto")}
+const fechaJanela=()=>$("janelaPes").classList.add("oculto");
+// ---- cópia de segurança
+let segCfg=null;
+async function baixarCopia(){const docs={};Object.entries(MEM).forEach(([p,v])=>{if(!p.startsWith("usuarios/"))docs[p]=v});
+  const n=Object.keys(docs).length;if(!n){aviso("Os dados ainda estão carregando. Tente de novo em alguns segundos.");return false}
+  const agora=new Date(),nome=`copia-estacao-das-calhas-${agora.toLocaleDateString("sv-SE")}.json`;
+  const txt=JSON.stringify({sistema:"Painel Estação das Calhas",versao:1,geradoEm:agora.toISOString(),geradoPor:usuario,total:n,docs},null,1);
+  try{const dl=await claude.use("downloads");if(dl)await dl.save({filename:nome,data:new Blob([txt],{type:"application/json"})});else throw 0}
+  catch(e){const u=URL.createObjectURL(new Blob([txt],{type:"application/json"})),a=document.createElement("a");a.href=u;a.download=nome;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
+  try{await db.doc("config/seguranca").set({...(segCfg||{}),ultimaCopia:Date.now(),copiaPor:usuario,copiaTotal:n});segCfg={...(segCfg||{}),ultimaCopia:Date.now()}}catch(e){}
+  aviso(`Cópia baixada: ${n} registros. Guarde o arquivo num lugar seguro (pendrive, Google Drive, e-mail).`);try{avisosIni()}catch(e){}return true}
+function telaCopia(){if(!ehDono()){abreJanela("Cópia de segurança",`<p style="margin:8px 0">Só o ${DONO} pode baixar ou restaurar a cópia de segurança.</p><div class="acoes"><button class="btn sec" id="cpF">Fechar</button></div>`);$("cpF").onclick=fechaJanela;return}
+  const ult=segCfg?.ultimaCopia;
+  abreJanela("Cópia de segurança",`<p class="nota" style="margin:8px 0">${ult?`Última cópia: <b>${quandoS(ult)}</b> (há ${Math.floor((Date.now()-ult)/864e5)} dia(s)).`:"Nenhuma cópia feita ainda."} O ideal é baixar pelo menos uma vez por semana e guardar fora do computador.</p>
+   <div class="acoes" style="justify-content:flex-start"><button class="btn acc" id="cpBaixa">Baixar cópia agora</button></div>
+   <h3 style="margin:18px 0 6px;font-size:15px">Restaurar de uma cópia</h3>
+   <p class="nota" style="margin:0 0 8px">Use só se perder dados. Os registros do arquivo voltam como estavam no dia da cópia; o que foi criado depois continua.</p>
+   <input type="file" id="cpArq" accept=".json,application/json"><div id="cpInfo" class="nota" style="margin:8px 0"></div>
+   <div class="acoes"><button class="btn sec" id="cpF">Fechar</button></div>`);
+  $("cpF").onclick=fechaJanela;$("cpBaixa").onclick=async()=>{$("cpBaixa").disabled=true;if(await baixarCopia())telaCopia();else $("cpBaixa").disabled=false};
+  $("cpArq").onchange=async()=>{const f=$("cpArq").files[0];if(!f)return;let j;try{j=JSON.parse(await f.text())}catch(e){$("cpInfo").textContent="Esse arquivo não é uma cópia válida.";return}
+    if(!j||!j.docs||typeof j.docs!=="object"){$("cpInfo").textContent="Esse arquivo não é uma cópia do sistema.";return}
+    const ps=Object.keys(j.docs).filter(p=>!p.startsWith("usuarios/"));
+    $("cpInfo").innerHTML=`Cópia de <b>${quandoS(Date.parse(j.geradoEm))}</b>, feita por ${esc(j.geradoPor||"?")}, com <b>${ps.length}</b> registros.<br><button class="btn acc peq" id="cpRest" style="margin-top:8px">Restaurar esta cópia</button>`;
+    $("cpRest").onclick=async()=>{const b=$("cpRest");if(!b.dataset.ok){b.dataset.ok=1;b.textContent="Tem certeza? Toque de novo para restaurar";return}
+      b.disabled=true;let n=0;for(const p of ps){b.textContent=`Restaurando ${n+1} de ${ps.length}…`;try{await db.doc(p).set(j.docs[p]);n++}catch(e){}}
+      try{await db.doc("config/seguranca").set({...(segCfg||{}),ultimaRestauracao:Date.now(),restauradoPor:usuario})}catch(e){}
+      fechaJanela();aviso(`${n} registros restaurados.`)}}}
+// ---- lixeira
+function telaLixeira(){abreJanela("Lixeira",`<p class="nota" style="margin:8px 0">Carregando…</p>`);
+  const un=db.collection("lixeira").onSnapshot(sn=>{const l=sn.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.apagadoEm||0)-(a.apagadoEm||0));
+    if($("jpTit").textContent!=="Lixeira")return;
+    $("jpCorpo").innerHTML=`<p class="nota" style="margin:8px 0">Tudo o que alguém excluiu. Toque em <b>Restaurar</b> para voltar ao lugar.</p>
+     <div class="jllista" style="max-height:60vh;overflow:auto">${l.length?l.map((x,i)=>`<div class="jlit" style="cursor:default"><span><b>${esc(COL_NOME[x.col]||x.col)} · ${esc(nomeItem(x.col,x.dados))}</b><small>excluído por ${esc(x.apagadoPor||"?")} em ${quandoS(x.apagadoEm)}</small></span><span class="jla"><button class="btn acc peq" data-lxr="${i}">Restaurar</button></span></div>`).join(""):`<div class="vazio">A lixeira está vazia.</div>`}</div>
+     <div class="acoes"><button class="btn sec" id="lxF">Fechar</button></div>`;
+    $("lxF").onclick=fechaJanela;
+    $("jpCorpo").querySelectorAll("[data-lxr]").forEach(b=>b.onclick=async()=>{const x=l[+b.dataset.lxr];b.disabled=true;
+      try{if(MEM[x.path]!==undefined&&!confirmaDup(b))return;await db.doc(x.path).set(x.dados);await db.doc("lixeira/"+x.id).delete();aviso("Restaurado!")}catch(e){aviso("Não foi possível restaurar.");b.disabled=false}})},()=>{});
+  const f=$("janelaPes"),ob=new MutationObserver(()=>{if(f.classList.contains("oculto")){try{un&&un()}catch(e){}ob.disconnect()}});ob.observe(f,{attributes:true,attributeFilter:["class"]})}
+function confirmaDup(b){if(b.dataset.ok)return true;b.dataset.ok=1;b.disabled=false;b.textContent="Já existe um igual. Substituir?";return false}
+// ---- entradas no sistema
+function aparelhoTxt(){const u=navigator.userAgent||"";const sis=/iPhone/.test(u)?"iPhone":/iPad/.test(u)?"iPad":/Android/.test(u)?(/Mobile/.test(u)?"Celular Android":"Tablet Android"):/Windows/.test(u)?"Computador Windows":/Mac OS/.test(u)?"Mac":/Linux/.test(u)?"Linux":"Outro";
+  const nav=/Edg\//.test(u)?"Edge":/OPR\//.test(u)?"Opera":/SamsungBrowser/.test(u)?"Navegador Samsung":/Chrome\//.test(u)?"Chrome":/Firefox\//.test(u)?"Firefox":/Safari\//.test(u)?"Safari":"";return sis+(nav?" · "+nav:"")}
+let entradaAnotada=false;
+async function anotaEntrada(){if(entradaAnotada||!usuario||!db)return;entradaAnotada=true;const t=Date.now();
+  try{await db.doc("acessos/"+t+"-"+String(usuario).toLowerCase().replace(/[^a-z0-9]/g,"")).set({usuario,em:t,aparelho:aparelhoTxt()})}catch(e){}}
+function telaAcessos(){abreJanela("Entradas no sistema",`<p class="nota" style="margin:8px 0">Carregando…</p>`);
+  const un=db.collection("acessos").onSnapshot(sn=>{const l=sn.docs.map(d=>d.data()).sort((a,b)=>(b.em||0)-(a.em||0)).slice(0,300);
+    if($("jpTit").textContent!=="Entradas no sistema")return;
+    const sair=window.__sb?`<button class="btn sec peq" id="acGlobal">Sair de todos os aparelhos</button>`:"";
+    $("jpCorpo").innerHTML=`<p class="nota" style="margin:8px 0">As últimas entradas. Se aparecer alguma que ninguém reconhece, troque a senha daquele usuário no Supabase e toque em "Sair de todos os aparelhos".</p>
+     <div class="jllista" style="max-height:55vh;overflow:auto">${l.length?l.map(x=>`<div class="jlit" style="cursor:default"><span><b>${esc(x.usuario||"?")}</b><small>${esc(x.aparelho||"")}</small></span><span class="jlv" style="font-size:13px">${quandoS(x.em)}</span></div>`).join(""):`<div class="vazio">Nenhuma entrada registrada ainda.</div>`}</div>
+     <div class="acoes">${sair}<button class="btn sec" id="acF">Fechar</button></div>`;
+    $("acF").onclick=fechaJanela;if($("acGlobal"))$("acGlobal").onclick=async()=>{const b=$("acGlobal");if(!b.dataset.ok){b.dataset.ok=1;b.textContent="Toque de novo: todos vão precisar entrar de novo";return}
+      try{await window.__sb.auth.signOut({scope:"global"})}catch(e){}location.reload()}},()=>{});
+  const f=$("janelaPes"),ob=new MutationObserver(()=>{if(f.classList.contains("oculto")){try{un&&un()}catch(e){}ob.disconnect()}});ob.observe(f,{attributes:true,attributeFilter:["class"]})}
+// ---- saída automática depois de 30 minutos parado
+const PARADO_MIN=30;
+const marcaAtiv=()=>{try{localStorage.setItem("or_ativ",String(Date.now()))}catch(e){}};
+const ultAtiv=()=>{try{return +localStorage.getItem("or_ativ")||0}catch(e){return 0}};
+let ultMarca=0;["pointerdown","keydown","touchstart","scroll","mousemove"].forEach(ev=>addEventListener(ev,()=>{const t=Date.now();if(t-ultMarca>15000){ultMarca=t;marcaAtiv()}},{passive:true,capture:true}));
+function checaParado(){if(!usuario)return;const u=ultAtiv();if(u&&Date.now()-u>PARADO_MIN*60000){try{localStorage.removeItem("or_ativ")}catch(e){}aviso("Você saiu do sistema porque ficou parado por muito tempo.");$("bSair").click()}}
+setInterval(checaParado,30000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)checaParado()});
+
 /* ---------- banco de dados ---------- */
 (async()=>{
   const lim=setTimeout(()=>{if(acesso===undefined)$("dEntrada").textContent="O banco de dados está demorando a responder. Recarregue a página se continuar assim."},10000);
   claude.use("dictation").then(d=>{dict=d;if(d)ligarDitado()}).catch(()=>{});
   claude.use("sample").then(s=>{amostra=s}).catch(()=>{});
-  db=await claude.use("db");
+  db=comLixeira(await claude.use("db"));
   if(!db){clearTimeout(lim);$("dEntrada").textContent="Não foi possível abrir o banco de dados. Verifique a internet e abra a página de novo.";return}
   clearTimeout(lim);telaEntrada();
   if(0)db.doc("config/acesso").onSnapshot(s=>{
@@ -3317,6 +3401,7 @@ $("bFator").onclick=async()=>{const f=num($("pFator").value),fc=num($("pFatorC")
   if(0)db.collection("usuarios").onSnapshot(s=>{contas=s.docs.map(d=>({id:d.id,...d.data()}));
     const c=ses.get()&&!usuario&&contas.find(x=>x.usuario===ses.get());if(c&&acesso!==undefined){usuario=c.usuario;abrirApp()}
   },()=>{clearTimeout(lim);$("dEntrada").textContent="Erro ao ler o banco de dados."});
+  db.doc("config/seguranca").onSnapshot(sn=>{segCfg=sn.exists?sn.data():null;try{avisosIni()}catch(e){}},()=>{});
   db.collection("produtos").onSnapshot(s=>{produtos_=s.docs.map(d=>({id:d.id,...d.data()}));garanteCodigos();if(vista==="produtos"&&!document.activeElement?.closest("#prLista"))produtos();atualizaDL()},()=>{});
   db.collection("lembretes").onSnapshot(s=>{lembretes=s.docs.map(d=>({id:d.id,...d.data()}));atualizaLemb()},()=>{});
   db.collection("compras").onSnapshot(s=>{compras=s.docs.map(d=>({id:d.id,...d.data()}));if(vista==="fin")financeiro()},()=>{});
