@@ -1528,12 +1528,14 @@ async function gerarPDF(o,modo){
   bloco("FORMAS DE PAGAMENTO",o.pagamento);bloco("OBSERVAÇÃO",o.observacoes);
   if(ehD(o)&&Array.isArray(o.anexos)&&o.anexos.length){
     const dims=src=>new Promise(ok=>{const im=new Image();im.onload=()=>ok([im.naturalWidth,im.naturalHeight]);im.onerror=()=>ok(null);im.src=src});
-    const larg=W-2*M-4,altMax=(h-20-30)/2-10;let n=0;
-    for(const a of o.anexos){let src=null;try{src=await lerAnexo(a.id)}catch(e){}if(!src)continue;const dm=await dims(src);if(!dm)continue;
-      const k=Math.min(larg/dm[0],altMax/dm[1]),w=dm[0]*k,hh=dm[1]*k;
-      if(n===0||y+hh+10>h-26){d.addPage();rodape();y=20;if(n===0){d.setFont("helvetica","bold");d.setFontSize(10);d.text("DESENHO DO MATERIAL",M+2,y);y+=7}}
-      n++;d.setFont("helvetica","normal");d.setFontSize(8.5);d.text(`Página ${n} de ${o.anexos.length}`,M+2,y);y+=3;
-      try{d.addImage(src,"JPEG",M+2+(larg-w)/2,y,w,hh,undefined,"MEDIUM")}catch(e){}y+=hh+8}}
+    const fotos=[];for(const a of o.anexos){let src=null;try{src=await lerAnexo(a.id)}catch(e){}if(!src)continue;const dm=await dims(src);if(dm)fotos.push([src,dm])}
+    const gap=8,colW=(W-2*M-4-gap)/2,topo=30,altMax=h-26-topo-6,tot=fotos.length;
+    for(let n=0;n<tot;n+=2){d.addPage();rodape();d.setFont("helvetica","bold");d.setFontSize(10);d.text("DESENHO DO MATERIAL",M+2,20);
+      const par=fotos.slice(n,n+2);
+      if(par.length===2){d.setDrawColor(180);d.setLineWidth(.3);d.line(W/2,topo-2,W/2,h-30)}
+      par.forEach(([src,dm],k)=>{const x0=M+2+k*(colW+gap),sc=Math.min(colW/dm[0],altMax/dm[1]),w=dm[0]*sc,hh=dm[1]*sc;
+        d.setFont("helvetica","normal");d.setFontSize(8.5);d.text(`Página ${n+k+1} de ${tot}`,x0,topo);
+        try{d.addImage(src,"JPEG",x0+(colW-w)/2,topo+3,w,hh,undefined,"MEDIUM")}catch(e){}})}}
   const nome=`${ehD(o)?"Orcamento material":"Orcamento"} ${numTxt(o)} - ${String(o.cliente||"cliente").normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^\w ]+/g,"").trim()}.pdf`;
   return entregaPDF(d,nome,modo);
 }
