@@ -2971,6 +2971,20 @@ document.querySelectorAll("[data-cad]").forEach(b=>b.onclick=()=>{const k=b.data
   else if(k==="cliente")formPes("cli");else if(k==="lcliente"){pesTipo="cli";ir("pes")}
   else if(k==="fornecedor")formPes("for");else if(k==="lfornecedor"){pesTipo="for";ir("pes")}});
 var frTxt="",frTipo="",frSit="",frDe="",frAte="";
+function receberVarios(ss){ss=ss.filter(o=>saldoVenda(o)>0.005);if(!ss.length)return;const um=ss.length===1,tot=ss.reduce((a,o)=>a+saldoVenda(o),0);
+  $("jpTit").textContent=um?"Receber pagamento":"Receber vários pedidos";
+  $("jpCorpo").innerHTML=`${um?"":`<p class="nota" style="margin:8px 0">${ss.length} pedidos · total ${brl(tot)}</p>`}<div class="jllista" style="margin:8px 0 12px">${ss.map(o=>`<div class="jlit" style="cursor:default"><span><b>Nº ${esc(numTxt(o))} · ${esc(o.cliente||"")}</b><small>total ${brl(calc(o).total)}${recebido(o)>0?` · já pagou ${brl(recebido(o))}`:""}</small></span><span class="jlv">falta ${brl(saldoVenda(o))}</span></div>`).join("")}</div>
+   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px">${um?`<label>Valor recebido<input id="rvVal" inputmode="decimal" value="${fmtV(tot)}"></label>`:""}<label>Data<input type="date" id="rvData" value="${hoje()}"></label><label>Forma<select id="rvForma">${FORMAS.map(f=>`<option>${esc(f)}</option>`).join("")}</select></label></div>
+   <p class="nota" style="margin:8px 0 0">${um?"Se o cliente pagou só uma parte, troque o valor.":"Cada pedido é recebido pelo valor que falta nele. Se algum pagou só uma parte, receba ele separado."}</p>
+   <div class="acoes" style="margin-top:12px"><button class="btn sec" id="rvC">Cancelar</button><button class="btn acc" id="rvOk">Confirmar recebimento${um?"":" de "+brl(tot)}</button></div>`;
+  $("janelaPes").classList.remove("oculto");$("rvC").onclick=()=>$("janelaPes").classList.add("oculto");
+  $("rvOk").onclick=async()=>{const d0=$("rvData").value||hoje(),fm=$("rvForma").value;
+    if(um){const v=num($("rvVal").value),f=saldoVenda(ss[0]);if(!(v>0)){aviso("Digite o valor recebido.");$("rvVal").focus();return}if(v>f+0.005){aviso(`O valor passa do que falta (${brl(f)}).`);return}ss[0]._v=v}
+    $("rvOk").disabled=true;let n=0,soma=0;
+    for(const o of ss){const v=Math.round((o._v||saldoVenda(o))*100)/100;delete o._v;const l=[...pags(o),{valor:v,em:d0,forma:fm}],tt=calc(o).total,rest=Math.max(0,tt-l.reduce((a,g)=>a+g.valor,0));
+      const doc={...o,pagamentosCli:l,entradaPaga:"",entradaValor:0,quitado:"",historico:[...(o.historico||[]),{status:o.status,usuario,em:Date.now(),total:tt,obs:`${l.length===1?"Entrada":"Pagamento"} de ${brl(v)} recebido em ${dataBR(d0)}${fm?" ("+fm+")":""}`+(rest<0.005?" (quitado)":` · falta ${brl(rest)}`)+(um?"":" · recebido junto com outros pedidos")}]};delete doc.id;
+      try{await db.doc("orcamentos/"+o.id).set(doc);Object.assign(o,doc);n++;soma+=v}catch(e){}}
+    $("janelaPes").classList.add("oculto");aviso(n?(um?`Recebido ${brl(soma)}.`:`${n} pedidos recebidos · ${brl(soma)}.`):"Não foi possível salvar.");financeiro();try{visaoGeral()}catch(e){}}}
 function finReceber(){const el=$("finCorpo"),todos=aReceber().sort((a,b)=>(a.faturadoEm||a.criadoEm||0)-(b.faturadoEm||b.criadoEm||0));
   const dIso=o=>{const t=o.faturadoEm||o.criadoEm;return t?new Date(t-new Date(t).getTimezoneOffset()*60000).toISOString().slice(0,10):""};
   const semAc=x=>String(x||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
@@ -2985,12 +2999,22 @@ function finReceber(){const el=$("finCorpo"),todos=aReceber().sort((a,b)=>(a.fat
    <label>Situação<select id="frSit"><option value="">Todas</option><option value="nada"${frSit==="nada"?" selected":""}>Nada recebido</option><option value="parcial"${frSit==="parcial"?" selected":""}>Pagou uma parte</option></select></label>
    <label>Faturado de<input type="date" id="frDe" value="${frDe}"></label><label>até<input type="date" id="frAte" value="${frAte}"></label>
    <button type="button" class="btn sec peq" id="frLimpa" style="align-self:end">Limpar</button></div>
-   <p class="nota" style="margin:0 0 12px">Toque no pedido para abrir e registrar o recebimento.</p><div class="jllista" id="frLista"></div>`;
+   <p class="nota" style="margin:0 0 12px">Toque em <b>Receber</b> para dar baixa ali mesmo, ou marque vários e receba todos de uma vez. Tocando no pedido, ele abre.</p>
+   <div id="frSelBar" style="position:sticky;top:0;z-index:5;display:none;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 14px;margin:0 0 10px;border-radius:10px;background:var(--navy);color:#fff"><span id="frSelT" style="flex:1"></span><button type="button" class="btn acc peq" id="frRecSel">Receber selecionados</button><button type="button" class="btn sec peq" id="frDesm">Desmarcar</button></div>
+   <div style="margin:0 0 8px;display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn acc peq" id="frRecTudo"></button><button type="button" class="btn sec peq" id="frTodos">Marcar todos da lista</button></div>
+   <div class="jllista" id="frLista"></div>`;
+  const sel=new Set();let vis=[];
+  const updSel=()=>{const ss=todos.filter(o=>sel.has(o.id));$("frSelBar").style.display=ss.length?"flex":"none";$("frSelT").textContent=`${ss.length} selecionado${ss.length>1?"s":""} · total ${brl(ss.reduce((a,o)=>a+saldoVenda(o),0))}`};
   const desenha=()=>{const l=filtra(),tot=l.reduce((a,o)=>a+saldoVenda(o),0);
     $("frTot").innerHTML=`<div class="fin-tot"><div><small>${temF()?"Total a receber (filtrado)":"Total a receber"}</small><b>${brl(tot)}</b></div><div><small>Serviços</small><b>${brl(l.filter(o=>!ehD(o)).reduce((a,o)=>a+saldoVenda(o),0))}</b></div><div><small>Venda de material</small><b>${brl(l.filter(ehD).reduce((a,o)=>a+saldoVenda(o),0))}</b></div></div>${temF()?`<p class="nota" style="margin:-4px 0 10px">Mostrando ${l.length} de ${todos.length} pedidos.</p>`:""}`;
     $("frLimpa").style.display=temF()?"":"none";
-    $("frLista").innerHTML=l.length?l.map((o,i)=>`<button type="button" class="jlit ${recebido(o)>0?"am":"vm"}" data-rcb="${i}"><span><b>Nº ${esc(numTxt(o))} · ${esc(o.cliente)}</b><small>${ehD(o)?"Venda de material":"Serviço"} · total ${brl(calc(o).total)}${recebido(o)>0?` · já pagou ${brl(recebido(o))}`:" · nada recebido"}${dIso(o)?" · "+dataBR(dIso(o)):""}${o.telefone?" · "+esc(o.telefone):""}</small></span><span class="jlv">falta ${brl(saldoVenda(o))}<small>Ver ›</small></span></button>`).join(""):`<div class="vazio">${todos.length?"Nenhum pedido com esses filtros.":"Ninguém devendo. 👍"}</div>`;
-    $("frLista").querySelectorAll("[data-rcb]").forEach(b=>b.onclick=()=>ir("det",l[+b.dataset.rcb].id))};
+    vis=l;$("frTodos").style.display=l.length>1?"":"none";$("frRecTudo").style.display=l.length>1?"":"none";$("frRecTudo").textContent=`Receber tudo desta lista · ${brl(tot)}`;
+    $("frLista").innerHTML=l.length?l.map((o,i)=>`<div style="display:flex;gap:8px;align-items:center"><label class="csel" style="float:none;margin:0"><input type="checkbox" data-rsel="${i}"${sel.has(o.id)?" checked":""} aria-label="Selecionar ${esc(o.cliente||"")}"></label><button type="button" style="flex:1;min-width:0" class="jlit ${recebido(o)>0?"am":"vm"}" data-rcb="${i}"><span><b>Nº ${esc(numTxt(o))} · ${esc(o.cliente)}</b><small>${ehD(o)?"Venda de material":"Serviço"} · total ${brl(calc(o).total)}${recebido(o)>0?` · já pagou ${brl(recebido(o))}`:" · nada recebido"}${dIso(o)?" · "+dataBR(dIso(o)):""}${o.telefone?" · "+esc(o.telefone):""}</small></span><span class="jlv">falta ${brl(saldoVenda(o))}<small>Ver ›</small></span></button><button type="button" class="btn acc peq" data-rrec="${i}">Receber</button></div>`).join(""):`<div class="vazio">${todos.length?"Nenhum pedido com esses filtros.":"Ninguém devendo. 👍"}</div>`;
+    $("frLista").querySelectorAll("[data-rcb]").forEach(b=>b.onclick=()=>ir("det",l[+b.dataset.rcb].id));
+    $("frLista").querySelectorAll("[data-rrec]").forEach(b=>b.onclick=()=>receberVarios([l[+b.dataset.rrec]]));
+    $("frLista").querySelectorAll("[data-rsel]").forEach(x=>x.onchange=()=>{const o=l[+x.dataset.rsel];x.checked?sel.add(o.id):sel.delete(o.id);updSel()});updSel()};
+  $("frTodos").onclick=()=>{vis.forEach(o=>sel.add(o.id));desenha()};$("frDesm").onclick=()=>{sel.clear();desenha()};
+  $("frRecTudo").onclick=()=>receberVarios(vis);$("frRecSel").onclick=()=>receberVarios(todos.filter(o=>sel.has(o.id)));
   $("frTxt").oninput=()=>{frTxt=$("frTxt").value;desenha()};
   $("frTipo").onchange=()=>{frTipo=$("frTipo").value;desenha()};$("frSit").onchange=()=>{frSit=$("frSit").value;desenha()};
   $("frDe").onchange=()=>{frDe=$("frDe").value;desenha()};$("frAte").onchange=()=>{frAte=$("frAte").value;desenha()};
