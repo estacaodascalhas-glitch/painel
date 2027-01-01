@@ -410,6 +410,15 @@ table.semlocal th:nth-child(4),table.semlocal tr:not(.tot) td:nth-child(4){displ
 .legenda b{color:var(--ink);font-weight:600;margin-right:2px}
 .legenda span{display:inline-flex;align-items:center;gap:5px}
 .legenda i{width:12px;height:12px;border-radius:50%;display:inline-block}
+
+/* perfis de acesso */
+body.perf-producao [data-so]:not([data-so~="producao"]),body.perf-financeiro [data-so]:not([data-so~="financeiro"]){display:none!important}
+body.perf-producao .totais,body.perf-producao #itens label:has([data-c=valor]),body.perf-producao #itemEntrada label:has([data-c=valor]),body.perf-producao .it-v,
+body.perf-producao label:has(#oPag),body.perf-producao #zap,body.perf-producao #cxPag,body.perf-producao details:has(#bDesc),body.perf-producao #bPdf,body.perf-producao #bVer,
+body.perf-producao #bFat1,body.perf-producao #bFaturar,body.perf-producao #bReceb,body.perf-producao .cx-pedido,body.perf-producao tr.tot,body.perf-producao .jlv,
+body.perf-producao .sp-col,body.perf-producao #vDet .textos>div:first-child{display:none!important}
+body.perf-financeiro #bEditar,body.perf-financeiro #bDuplicar,body.perf-financeiro #bFat1,body.perf-financeiro #bFaturar,body.perf-financeiro .prod-box,
+body.perf-financeiro details:has(#bDesc),body.perf-financeiro details:has(#dSt),body.perf-financeiro .cx-pedido{display:none!important}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -439,9 +448,9 @@ table.semlocal th:nth-child(4),table.semlocal tr:not(.tot) td:nth-child(4){displ
       <button data-v="cad">Cadastro</button>
       <button data-v="mov">Movimentação</button>
       <button data-v="fin" class="oculto" aria-hidden="true" tabindex="-1">Compras e Contas</button>
-      <button data-v="agenda">Agenda</button>
-      <button data-v="comissoes">Comissões</button>
-      <button data-v="relatorios">Relatórios</button>
+      <button data-v="agenda" data-so="total producao">Agenda</button>
+      <button data-v="comissoes" data-so="total">Comissões</button>
+      <button data-v="relatorios" data-so="total financeiro">Relatórios</button>
       <button data-v="calheiros" class="oculto" aria-hidden="true" tabindex="-1">Calheiros</button>
       <button data-v="precos" class="oculto" aria-hidden="true" tabindex="-1">Preços</button>
     </nav>
@@ -449,7 +458,7 @@ table.semlocal th:nth-child(4),table.semlocal tr:not(.tot) td:nth-child(4){displ
   </div></header>
   <main class="wrap">
 
-    <div id="subMov" class="subnav oculto" role="tablist"><button type="button" data-sm="mov">Busca geral</button><button type="button" data-sm="busca">Orçamentos</button><button type="button" data-sm="pedidos">Pedidos de venda</button><button type="button" data-sm="dobras">Produção</button><button type="button" data-sm="os">Ordens de serviço</button><button type="button" data-sm="fin-compras">Compras</button><button type="button" data-sm="fin-pagar">Contas a pagar</button><button type="button" data-sm="fin-receber">Contas a receber</button><button type="button" data-sm="fin-caixa">Caixa do dia</button></div>
+    <div id="subMov" class="subnav oculto" role="tablist"><button type="button" data-sm="mov" data-so="total producao">Busca geral</button><button type="button" data-sm="busca" data-so="total producao">Orçamentos</button><button type="button" data-sm="pedidos" data-so="total">Pedidos de venda</button><button type="button" data-sm="dobras" data-so="total producao">Produção</button><button type="button" data-sm="os" data-so="total producao">Ordens de serviço</button><button type="button" data-sm="fin-compras" data-so="total financeiro">Compras</button><button type="button" data-sm="fin-pagar" data-so="total financeiro">Contas a pagar</button><button type="button" data-sm="fin-receber" data-so="total financeiro">Contas a receber</button><button type="button" data-sm="fin-caixa" data-so="total financeiro">Caixa do dia</button></div>
     <section id="vMov" class="oculto">
       <div class="topo"><div><h1>Movimentação</h1><p class="nota" style="margin:6px 0 0">Busque em orçamentos, pedidos de venda, produção e ordens de serviço, tudo junto.</p></div></div>
       <div class="folha" style="margin-bottom:16px;gap:12px"><div class="filtros" style="margin:0">
@@ -463,22 +472,22 @@ table.semlocal th:nth-child(4),table.semlocal tr:not(.tot) td:nth-child(4){displ
       <p class="nota" id="mvRes"></p><div id="mvLista" class="jllista"></div>
     </section>
     <section id="vPainel">
-      <div class="fat-cab"><div><h2 class="sec-tit" style="font-size:24px;font-weight:800;margin:0">Nosso faturamento mensal</h2><p class="nota" id="fatResumo" style="margin:4px 0 0;font-size:15px">Isto é só um resumo. Para ver todas as informações, toque em “Ver mais”.</p></div>
+      <div class="fat-cab" data-so="total"><div><h2 class="sec-tit" style="font-size:24px;font-weight:800;margin:0">Nosso faturamento mensal</h2><p class="nota" id="fatResumo" style="margin:4px 0 0;font-size:15px">Isto é só um resumo. Para ver todas as informações, toque em “Ver mais”.</p></div>
         <div class="fat-mes"><button type="button" class="btn sec peq" id="fatAnt" aria-label="Mês anterior">‹</button><input type="hidden" id="fatMes"><select id="fatM" aria-label="Mês"></select><select id="fatA" aria-label="Ano"></select><button type="button" class="btn sec peq" id="fatProx" aria-label="Próximo mês">›</button><button type="button" class="lnk" id="fatHoje">mês atual</button><button type="button" class="btn sec peq" id="fatMais">Ver mais</button></div></div>
-      <div class="cartoes dinheiro" id="dinheiro"></div>
-      <div id="visaoGeral" class="vg"></div>
+      <div class="cartoes dinheiro" id="dinheiro" data-so="total"></div>
+      <div id="visaoGeral" class="vg" data-so="total financeiro"></div>
       <div id="avisosIni"></div>
-      <div id="avisoBol"></div>
+      <div id="avisoBol" data-so="total financeiro"></div>
       <div class="lemb-box"><div class="topo" style="margin:0 0 8px;align-items:center"><h2 class="sec-tit" style="margin:0">Lembretes</h2><span class="acoes"><button class="btn sec peq" data-v="agenda">Ver todos</button><button class="btn acc peq" data-novolemb>+ Novo</button></span></div><div id="lembIni"></div></div>
-      <div class="contadores">
+      <div class="contadores" data-so="total producao">
         <div class="contbox"><h2 class="sec-tit">Serviços</h2><div class="prodlinha vert" id="cartoes"></div></div>
         <div class="contbox"><h2 class="sec-tit">Produção</h2><div class="prodlinha vert" id="producao"></div></div>
       </div>
-      <div id="proximos"></div>
-      <div class="topo" style="margin-bottom:14px;align-items:center"><h2 class="sec-tit" style="margin:0">Na produção agora</h2><button class="btn sec peq" data-v="dobras">Ver produção</button></div>
-      <div id="prodAgora" class="jllista" style="margin-bottom:28px"></div>
-      <div class="topo" style="margin-bottom:14px;align-items:center"><h2 class="sec-tit" style="margin:0">Últimos orçamentos</h2><button class="btn sec peq" data-v="busca">Ver todos</button></div>
-      <div id="recentes" class="jllista"></div>
+      <div id="proximos" data-so="total producao"></div>
+      <div class="topo" style="margin-bottom:14px;align-items:center" data-so="total producao"><h2 class="sec-tit" style="margin:0">Na produção agora</h2><button class="btn sec peq" data-v="dobras">Ver produção</button></div>
+      <div id="prodAgora" class="jllista" style="margin-bottom:28px" data-so="total producao"></div>
+      <div class="topo" style="margin-bottom:14px;align-items:center" data-so="total producao"><h2 class="sec-tit" style="margin:0">Últimos orçamentos</h2><button class="btn sec peq" data-v="busca">Ver todos</button></div>
+      <div id="recentes" class="jllista" data-so="total producao"></div>
     </section>
 
     <section id="vBusca" class="oculto">
@@ -513,7 +522,7 @@ table.semlocal th:nth-child(4),table.semlocal tr:not(.tot) td:nth-child(4){displ
           <h3 style="margin-bottom:12px">Cliente</h3>
           <div class="grade">
             <p class="nota" style="grid-column:1/-1;margin:0">Tipo: <b id="oSubD"></b></p>
-            <label id="oPDobL" class="oculto" style="grid-column:1/-1">Valor do metro dobrado (R$)<input id="oPDob" inputmode="decimal" placeholder="Ex.: 3,00"><span class="nota">O cliente traz a chapa: cada metro dobrado sai por esse valor. Fica guardado para os próximos.</span></label>
+            <label id="oPDobL" class="oculto" data-so="total" style="grid-column:1/-1">Valor do metro dobrado (R$)<input id="oPDob" inputmode="decimal" placeholder="Ex.: 3,00"><span class="nota">O cliente traz a chapa: cada metro dobrado sai por esse valor. Fica guardado para os próximos.</span></label>
             <label id="oTipoL" class="oculto" style="grid-column:1/-1">Tipo de cliente<select id="oTipo"></select><span class="nota" id="oTipoD"></span></label>
             <label>Nome do cliente<input id="oCliente" required list="dlCli" autocomplete="off" placeholder="Comece a digitar: clientes antigos aparecem"><span class="nota" id="oCliD"></span></label><datalist id="dlCli"></datalist>
             <label>Telefone<input id="oTel" inputmode="tel"></label>
@@ -611,16 +620,16 @@ table.semlocal th:nth-child(4),table.semlocal tr:not(.tot) td:nth-child(4){displ
     </section>
     <section id="vCad" class="oculto">
       <div class="topo"><div><h1>Cadastro</h1><p class="nota" style="margin:6px 0 0">O que você quer cadastrar?</p></div></div>
-      <h2 class="sec-tit cad-g">Vendas</h2><div class="relcards cadcards">
+      <h2 class="sec-tit cad-g" data-so="total producao">Vendas</h2><div class="relcards cadcards" data-so="total producao">
         <div class="relcard cadc"><b>Orçamento de serviço</b><span>Instalação. Vira ordem de serviço.</span><span class="jla"><button class="btn acc peq" data-cad="o-servico">+ Novo</button><button class="btn sec peq" data-cad="l-orc">Ver lista</button></span></div>
         <div class="relcard cadc"><b>Orçamento de dobra</b><span>O cliente traz a chapa.</span><span class="jla"><button class="btn acc peq" data-cad="o-dobra">+ Novo</button><button class="btn sec peq" data-cad="l-orc">Ver lista</button></span></div>
         <div class="relcard cadc"><b>Orçamento de produção de material</b><span>A gente confecciona. Pode ter suprimentos.</span><span class="jla"><button class="btn acc peq" data-cad="o-producao">+ Novo</button><button class="btn sec peq" data-cad="l-prod">Ver produção</button></span></div>
-        <div class="relcard cadc"><b>Pedido de venda (balcão)</b><span>Venda direta de produtos.</span><span class="jla"><button class="btn acc peq" data-cad="o-balcao">+ Novo</button><button class="btn sec peq" data-cad="l-ped">Ver pedidos</button></span></div>
+        <div class="relcard cadc" data-so="total"><b>Pedido de venda (balcão)</b><span>Venda direta de produtos.</span><span class="jla"><button class="btn acc peq" data-cad="o-balcao">+ Novo</button><button class="btn sec peq" data-cad="l-ped">Ver pedidos</button></span></div>
       </div>
-      <h2 class="sec-tit cad-g">Pessoas</h2><div class="relcards cadcards"><div class="relcard cadc"><b>Clientes</b><span>Nome, telefone, endereço. Veja o que cada um comprou e deve.</span><span class="jla"><button type="button" class="btn acc peq" data-cad="cliente">+ Novo</button><button type="button" class="btn sec peq" data-cad="lcliente">Ver lista</button></span></div><div class="relcard cadc"><b>Fornecedores</b><span>De quem você compra. Veja compras e boletos de cada um.</span><span class="jla"><button type="button" class="btn acc peq" data-cad="fornecedor">+ Novo</button><button type="button" class="btn sec peq" data-cad="lfornecedor">Ver lista</button></span></div><div class="relcard cadc"><b>Calheiros</b><span>Quem faz a instalação e a comissão.</span><span class="jla"><button type="button" class="btn acc peq" data-cad="calheiro">+ Novo</button><button type="button" class="btn sec peq" data-cad="calheiro">Ver lista</button></span></div></div>
-      <h2 class="sec-tit cad-g">Produtos e estoque</h2><div class="relcards cadcards"><div class="relcard cadc"><b>Produto</b><span>Chapas, insumos, ferramentas. Custo, venda e estoque.</span><span class="jla"><button type="button" class="btn acc peq" data-cad="produto">+ Novo</button><button type="button" class="btn sec peq" data-cad="estoque">Ver lista</button></span></div><div class="relcard cadc"><b>Nota fiscal de entrada</b><span>Ler a nota (XML) e dar entrada no estoque.</span><span class="jla"><button type="button" class="btn acc peq" data-cad="nf">+ Novo</button></span></div></div>
-      <h2 class="sec-tit cad-g">Segurança</h2><div class="relcards cadcards"><div class="relcard cadc"><b>Cópia de segurança</b><span>Baixe o banco inteiro num arquivo e guarde fora daqui. Só o Lucas.</span><span class="jla"><button class="btn acc peq" type="button" id="bCopiaCad">Cópia de segurança</button></span></div><div class="relcard cadc"><b>Lixeira</b><span>Tudo o que foi excluído fica aqui e pode voltar.</span><span class="jla"><button class="btn acc peq" type="button" id="bLixeira">Abrir a lixeira</button></span></div><div class="relcard cadc"><b>Entradas no sistema</b><span>Quem entrou, quando e de qual aparelho.</span><span class="jla"><button class="btn acc peq" type="button" id="bAcessos">Ver entradas</button></span></div></div>
-      <h2 class="sec-tit cad-g">Dinheiro</h2><div class="relcards cadcards"><div class="relcard cadc"><b>Listas do sistema</b><span>Formas de pagamento, categorias de despesas, situações de OS, multa e juros.</span><span class="jla"><button class="btn acc peq" type="button" id="bListas">Editar listas</button></span></div><div class="relcard cadc"><b>Caixa do dia</b><span>Abrir, lançar e fechar o caixa.</span><span class="jla"><button class="btn acc peq" type="button" id="bCaixaCad">Abrir o caixa</button></span></div><div class="relcard cadc"><b>Compra</b><span>O que você comprou: à vista ou no boleto, com a nota.</span><span class="jla"><button type="button" class="btn acc peq" data-cad="compra">+ Novo</button><button type="button" class="btn sec peq" data-cad="lcompra">Ver lista</button></span></div><div class="relcard cadc"><b>Conta a pagar / boleto</b><span>Boletos, aluguel, luz. Pode repetir todo mês.</span><span class="jla"><button type="button" class="btn acc peq" data-cad="conta">+ Novo</button><button type="button" class="btn sec peq" data-cad="lconta">Ver lista</button></span></div></div>
+      <h2 class="sec-tit cad-g">Pessoas</h2><div class="relcards cadcards"><div class="relcard cadc"><b>Clientes</b><span>Nome, telefone, endereço. Veja o que cada um comprou e deve.</span><span class="jla"><button type="button" class="btn acc peq" data-cad="cliente">+ Novo</button><button type="button" class="btn sec peq" data-cad="lcliente">Ver lista</button></span></div><div class="relcard cadc" data-so="total financeiro"><b>Fornecedores</b><span>De quem você compra. Veja compras e boletos de cada um.</span><span class="jla"><button type="button" class="btn acc peq" data-cad="fornecedor">+ Novo</button><button type="button" class="btn sec peq" data-cad="lfornecedor">Ver lista</button></span></div><div class="relcard cadc" data-so="total producao"><b>Calheiros</b><span>Quem faz a instalação e a comissão.</span><span class="jla"><button type="button" class="btn acc peq" data-cad="calheiro">+ Novo</button><button type="button" class="btn sec peq" data-cad="calheiro">Ver lista</button></span></div></div>
+      <h2 class="sec-tit cad-g" data-so="total">Produtos e estoque</h2><div class="relcards cadcards" data-so="total"><div class="relcard cadc"><b>Produto</b><span>Chapas, insumos, ferramentas. Custo, venda e estoque.</span><span class="jla"><button type="button" class="btn acc peq" data-cad="produto">+ Novo</button><button type="button" class="btn sec peq" data-cad="estoque">Ver lista</button></span></div><div class="relcard cadc"><b>Nota fiscal de entrada</b><span>Ler a nota (XML) e dar entrada no estoque.</span><span class="jla"><button type="button" class="btn acc peq" data-cad="nf">+ Novo</button></span></div></div>
+      <h2 class="sec-tit cad-g" data-so="total">Segurança</h2><div class="relcards cadcards" data-so="total"><div class="relcard cadc"><b>Cópia de segurança</b><span>Baixe o banco inteiro num arquivo e guarde fora daqui. Só o Lucas.</span><span class="jla"><button class="btn acc peq" type="button" id="bCopiaCad">Cópia de segurança</button></span></div><div class="relcard cadc"><b>Lixeira</b><span>Tudo o que foi excluído fica aqui e pode voltar.</span><span class="jla"><button class="btn acc peq" type="button" id="bLixeira">Abrir a lixeira</button></span></div><div class="relcard cadc"><b>Entradas no sistema</b><span>Quem entrou, quando e de qual aparelho.</span><span class="jla"><button class="btn acc peq" type="button" id="bAcessos">Ver entradas</button></span></div></div>
+      <h2 class="sec-tit cad-g" data-so="total financeiro">Dinheiro</h2><div class="relcards cadcards" data-so="total financeiro"><div class="relcard cadc" data-so="total"><b>Listas do sistema</b><span>Formas de pagamento, categorias de despesas, situações de OS, multa e juros.</span><span class="jla"><button class="btn acc peq" type="button" id="bListas">Editar listas</button></span></div><div class="relcard cadc"><b>Caixa do dia</b><span>Abrir, lançar e fechar o caixa.</span><span class="jla"><button class="btn acc peq" type="button" id="bCaixaCad">Abrir o caixa</button></span></div><div class="relcard cadc"><b>Compra</b><span>O que você comprou: à vista ou no boleto, com a nota.</span><span class="jla"><button type="button" class="btn acc peq" data-cad="compra">+ Novo</button><button type="button" class="btn sec peq" data-cad="lcompra">Ver lista</button></span></div><div class="relcard cadc"><b>Conta a pagar / boleto</b><span>Boletos, aluguel, luz. Pode repetir todo mês.</span><span class="jla"><button type="button" class="btn acc peq" data-cad="conta">+ Novo</button><button type="button" class="btn sec peq" data-cad="lconta">Ver lista</button></span></div></div>
       <h2 class="sec-tit cad-g">Equipe</h2><div class="relcards cadcards"><div class="relcard cadc"><b>Lembrete / recado</b><span>Avisos para a equipe. Aparecem no Início.</span><span class="jla"><button type="button" class="btn acc peq" data-cad="lembrete">+ Novo</button><button type="button" class="btn sec peq" data-cad="llembrete">Ver lista</button></span></div></div>
     </section>
     <section id="vPes" class="oculto">
@@ -979,8 +988,8 @@ $("fEntrada").addEventListener("submit",async e=>{
   }catch(err){$("eErr").textContent=typeof err==="string"?err:"Não foi possível entrar. Tente de novo."}
   $("bEntrar").disabled=false;
 });
-function abrirApp(){{const n=String(usuario||"").trim();$("contaNome").textContent=n?n.charAt(0).toUpperCase()+n.slice(1):""}$("entrada").classList.add("oculto");$("app").classList.remove("oculto");marcaAtiv();anotaEntrada();ir("painel")}
-$("bSair").addEventListener("click",()=>{window.__sb.auth.signOut().finally(()=>location.reload());ses.set(null);usuario=null;entradaAnotada=false;$("app").classList.add("oculto");$("entrada").classList.remove("oculto");telaEntrada()});
+function abrirApp(){{const n=String(usuario||"").trim();$("contaNome").textContent=n?n.charAt(0).toUpperCase()+n.slice(1):""}$("entrada").classList.add("oculto");$("app").classList.remove("oculto");aplicaPerfil();marcaAtiv();anotaEntrada();ir("painel")}
+$("bSair").addEventListener("click",()=>{window.__sb.auth.signOut().finally(()=>location.reload());ses.set(null);usuario=null;entradaAnotada=false;aplicaPerfil();$("app").classList.add("oculto");$("entrada").classList.remove("oculto");telaEntrada()});
 
 /* ---------- navegação ---------- */
 document.addEventListener("input",e=>{if(e.target.id==="oPDob"){PRECO_DOBRA=num(e.target.value);document.querySelectorAll('#itens [data-c=qtd]').forEach(q=>q.dispatchEvent(new Event("input",{bubbles:true})))}});
@@ -1004,6 +1013,8 @@ document.getElementById("mvLimpa")?.addEventListener("click",()=>{["mvQ","mvT","
 function escolheTipoOrc(){const op=[["servico","Serviço","Instalação de calhas, rufos, pingadeiras. Vira ordem de serviço."],["dobra","Dobra","O cliente traz a chapa. Cobra o metro dobrado."],["producao","Produção de material","A gente confecciona o material. Pode juntar suprimentos."]];
   abreLista("Novo orçamento","Que tipo de orçamento?",op.map(([k,t,d])=>({t,s:d,v:"",cor:"",go:()=>{novoSub=k;novoPed=false;ir(k==="servico"?"novo":"novod")}})),"")}
 function ir(v,id){
+  if(perfil()==="financeiro"&&v==="mov"){finAba="receber";finForm=null;v="fin"}
+  if(!podeVista(v)||(semPreco()&&(v==="pedidos"||v==="novobalcao"||(v==="pes"&&pesTipo==="for")))||(perfil()==="financeiro"&&v==="fin"&&!["compras","pagar","receber","caixa"].includes(finAba))){aviso("Seu acesso não inclui essa parte do sistema.");return}
   if(v==="escolhaorc"){escolheTipoOrc();return}
   if(v==="novobalcao"){novoSub="balcao";novoPed=true;v="novod"}
   if(v==="dobras"){modoD=true;modoL="prod";v="busca"}else if(v==="pedidos"){modoD=false;modoL="ped";v="busca"}else if(v==="busca"){modoD=false;modoL="orc"}
@@ -1177,7 +1188,7 @@ async function gerarPedido(o){if(o.pedidoId){ir("det",o.pedidoId);return}
   catch(e){aviso("Não foi possível gerar o pedido. Tente de novo.")}}
 function painelPedido(o,c){const lado=document.querySelector("#vDet .lado");if(!lado)return;
   [$("cxPag"),$("cxProd")].forEach(d=>d&&(d.style.display="none"));const bf=$("bFaturar");if(bf)bf.parentElement.style.display="none";
-  const b=document.createElement("div");b.className="caixa dobra";b.style.cssText="padding:16px;border:2px solid var(--acc)";
+  const b=document.createElement("div");b.className="caixa dobra cx-pedido";b.style.cssText="padding:16px;border:2px solid var(--acc)";
   if(o.pedidoId){const p=orcs.find(x=>x.id===o.pedidoId);b.innerHTML=`<h3 style="margin:0 0 6px">Virou pedido de venda</h3><p class="nota" style="margin:0 0 10px">O cliente aprovou e este orçamento gerou o pedido <b>${p?numTxt(p):""}</b>. O faturamento, os pagamentos e ${subDe(o)==="servico"?"a ordem de serviço":"a produção"} ficam no pedido.</p><button class="btn acc" id="bVerPed">Abrir o pedido de venda</button>`;lado.insertBefore(b,lado.firstChild);$("bVerPed").onclick=()=>ir("det",o.pedidoId);return}
   if(o.status==="recusado")return;
   b.innerHTML=`<h3 style="margin:0 0 6px">Cliente aprovou?</h3><p class="nota" style="margin:0 0 10px">O orçamento não é faturado. Quando o cliente aprovar, gere o <b>pedido de venda</b>: ${subDe(o)==="servico"?"a ordem de serviço é criada sozinha e o pedido é faturado.":"o pedido é faturado e vai para a produção."}</p><button class="btn acc" id="bGerPed">Gerar pedido de venda</button>`;
@@ -1293,7 +1304,7 @@ function vazioItens(){const n=$("itens").children.length;$("itensVazio").textCon
 function novaEntrada(){const e=linhaItem({},true);$("itemEntrada").innerHTML="";$("itemEntrada").append(e);return e}
 function addEntrada(){const e=$("itemEntrada").firstElementChild;if(!e)return;const v=valItem(e);
   if(!v.produto){aviso("Localize ou escreva o produto.");e.querySelector("[data-c=produto]").focus();return false}
-  if(!v.valor){aviso("Falta o valor do item.");e.querySelector("[data-c=valor]").focus();return false}
+  if(!v.valor&&!semPreco()){aviso("Falta o valor do item.");e.querySelector("[data-c=valor]").focus();return false}
   const l=linhaItem(v);if(e.dataset.pu)l.dataset.pu=e.dataset.pu;const pos=e._pos;
   if(pos&&pos.isConnected)pos.replaceWith(l);else $("itens").append(l);
   novaEntrada().querySelector("[data-c=produto]").focus();somar();vazioItens();aviso(`${v.produto} adicionado.`);return true}
@@ -1591,7 +1602,7 @@ async function gerarPDFOS(os,o,modo){
 }
 $("fOrc").addEventListener("submit",async e=>{
   e.preventDefault();
-  {const e=$("itemEntrada").firstElementChild;if(e&&valItem(e).produto&&valItem(e).valor)addEntrada();if($("itens").querySelector(".it-editando")){aviso("Termine a alteração do item lá em cima.");return}}
+  {const e=$("itemEntrada").firstElementChild;if(e&&valItem(e).produto&&(valItem(e).valor||semPreco()))addEntrada();if($("itens").querySelector(".it-editando")){aviso("Termine a alteração do item lá em cima.");return}}
   const f=lerForm();
   if(!f.cliente){$("oErr").textContent="Informe o nome do cliente.";$("oCliente").focus();return}
   if(!f.itens.length){$("oErr").textContent="Adicione pelo menos um item.";return}
@@ -1780,7 +1791,7 @@ function detalhe(){
       num_(zap,fat?1:2);num_(desc,fat?2:3);num_(pag,fat?3:4);
       if(o.v2&&!o.pedido)[pag,prod].forEach(d=>d&&(d.style.display="none"));
       if(!fat&&!o.v2){[pag,prod].forEach(d=>d&&(d.style.display="none"));if(zap)zap.open=true;
-        const b=document.createElement("div");b.className="caixa dobra";b.style.cssText="padding:16px;border:2px solid var(--acc)";
+        const b=document.createElement("div");b.className="caixa dobra cx-pedido";b.style.cssText="padding:16px;border:2px solid var(--acc)";
         b.innerHTML=`<h3 style="margin:0 0 6px"><span class="passo">1</span>${o.pedido?"Pedido aguardando faturamento":"Venda ainda não faturada"}</h3><p class="nota" style="margin:0 0 10px">${o.sub==="balcao"?"Ao faturar, os produtos saem do estoque.":"Não conta no caixa e não vai para a produção até faturar. Pode mandar pelo WhatsApp e negociar à vontade."}</p><button class="btn acc" id="bFat1">Faturar pedido</button>`;
         lado.insertBefore(b,lado.firstChild);$("bFat1").onclick=()=>abreFaturar(o,c)}
     }}
@@ -2659,7 +2670,7 @@ function mesesRel(){const ms=new Set([hoje().slice(0,7)]);
   orcs.forEach(o=>{if(o.data)ms.add(o.data.slice(0,7));if(o.execucao)ms.add(o.execucao.slice(0,7));pags(o).forEach(g=>g.em&&ms.add(g.em.slice(0,7)))});
   ordens.forEach(os=>{if(os.criadoEm)ms.add(mesDeTs(os.criadoEm));if(os.concluidaEm)ms.add(os.concluidaEm.slice(0,7))});return[...ms].sort().reverse()}
 const relAbertos=new Set();
-function relCards(){const q=semAc($("relBusca").value.trim()),ks=REL_ORD.filter(k=>!q||semAc(REL[k].nome+" "+REL[k].desc+" "+REL[k].grupo).includes(q)||q.split(/\s+/).every(w=>semAc(REL[k].nome+" "+REL[k].desc+" "+REL[k].grupo).includes(w)));
+function relCards(){const q=semAc($("relBusca").value.trim()),ks=REL_ORD.filter(relPode).filter(k=>!q||semAc(REL[k].nome+" "+REL[k].desc+" "+REL[k].grupo).includes(q)||q.split(/\s+/).every(w=>semAc(REL[k].nome+" "+REL[k].desc+" "+REL[k].grupo).includes(w)));
   $("relCards").innerHTML=ks.length?REL_GRUPOS.map(g=>{const l=ks.filter(k=>REL[k].grupo===g);const ab=q||relAbertos.has(g);return l.length?`<div class="relgrp ${ab?"ab":""}"><button type="button" class="relgh" data-grp="${g}" aria-expanded="${ab}"><span>${g}</span><small>${l.length} ${l.length>1?"relatórios":"relatório"}</small><i>${ab?"▲":"▼"}</i></button><div class="relcards">${l.map(k=>`<button type="button" class="relcard ${k===relTipo?"on":""}" data-rel="${k}"><b>${esc(REL[k].nome)}</b><span>${esc(REL[k].desc)}</span></button>`).join("")}</div></div>`:""}).join("")
     :'<p class="nota">Nenhum relatório com essa palavra.</p>';
   $("relCards").querySelectorAll("[data-grp]").forEach(b=>b.onclick=()=>{const g=b.dataset.grp;relAbertos.has(g)?relAbertos.delete(g):relAbertos.add(g);if($("relBusca").value)$("relBusca").value="";relCards()});
@@ -2941,7 +2952,7 @@ function visaoGeral(){const el=$("visaoGeral");if(!el)return;const h=hoje(),m=h.
   const fv=orcs.filter(o=>o.status!=="recusado"&&!o.interno),fatH=fv.filter(o=>fe(o)===h).reduce((a,o)=>a+calc(o).total,0),fatM=fv.filter(o=>fe(o).startsWith(m)).reduce((a,o)=>a+calc(o).total,0);
   el.innerHTML=`<div><small>Contas a receber</small><strong style="color:var(--vd-t)">${brl(recH)}</strong><em>recebido hoje · no mês ${brl(recM)}<br>falta receber ${brl(falta)}</em></div>
    <div><small>Contas a pagar</small><strong style="color:var(--vm-t)">${brl(pagH)}</strong><em>vence hoje · no mês ${brl(pagM)}<br>já pago no mês ${brl(contasP.filter(c=>c.status==="pago"&&(c.pagoEm||"").startsWith(m)).reduce((a,c)=>a+num(c.valorPago||c.valor),0))}</em></div>
-   <div><small>Faturamento</small><strong>${brl(fatH)}</strong><em>hoje · no mês ${brl(fatM)}</em></div>`}
+   <div data-so="total"><small>Faturamento</small><strong>${brl(fatH)}</strong><em>hoje · no mês ${brl(fatM)}</em></div>`}
 function avisosIni(){const el=$("avisosIni");if(!el)return;const agora=Date.now(),L=[];
   const ult=o=>Math.max(o.criadoEm||0,o.atualizadoEm||0,o.enviadoEm||0,o.faturadoEm||0,...(o.historico||[]).map(h=>h.em||0)),dias=o=>Math.floor((agora-ult(o))/864e5);
   const it2=o=>({...itOrc(o),s:`${nomeSt(o)} · sem mexer há ${dias(o)} dia${dias(o)===1?"":"s"}`});
@@ -3221,9 +3232,9 @@ REL_ORD.push("rcompras","rpagar","rpagas","rfluxo","rforn");REL_ORD.splice(REL_O
  REL_ORD.push("rcomp","rpedidos","rlucroprod","rprecos","rlclientes","rfatano","restoque","rrepor","rgiro","gfatmes","gformas","gtipos","gresp","gentsai");}
 function barrasHtml(b){const mx=Math.max(1,...b.itens.flatMap(x=>x.slice(1).map(Number)));const cor=["var(--acc)","var(--vm)"];
   return`<div class="barras">${b.series.length>1?`<div class="nota" style="margin:0 0 6px">${b.series.map((s,i)=>`<span style="display:inline-flex;align-items:center;gap:4px;margin-right:12px"><i style="width:12px;height:12px;border-radius:3px;background:${cor[i]};display:inline-block"></i>${esc(s)}</span>`).join("")}</div>`:""}${b.itens.map(x=>`<div class="br"><span class="brl">${esc(String(x[0]))}</span><span class="brv">${x.slice(1).map((v,i)=>`<span style="display:grid;grid-template-columns:1fr 110px;align-items:center;gap:6px"><span><i style="width:${Math.max(1,Math.round(Number(v)/mx*100))}%;background:${cor[i]}"></i></span><small>${typeof v==="number"&&b.series[0]!=="Saiu"?brl(v):fmtN(Number(v))}</small></span>`).join("")}</span></div>`).join("")}</div>`}
-function relatorios(){if(vista!=="relatorios")return;
+function relatorios(){if(vista!=="relatorios")return;if(relTipo&&!relPode(relTipo))relTipo="";
   if(relMes===null)relMes=hoje().slice(0,7);const R=REL[relTipo];
-  $("relTipoS").innerHTML=(R?"":`<option value="" disabled>Toque aqui e escolha o relatório</option>`)+REL_GRUPOS.map(g=>`<optgroup label="${g}">`+REL_ORD.filter(k=>REL[k].grupo===g).map(k=>`<option value="${k}">${esc(REL[k].nome)}</option>`).join("")+`</optgroup>`).join("");$("relTipoS").value=relTipo;
+  $("relTipoS").innerHTML=(R?"":`<option value="" disabled>Toque aqui e escolha o relatório</option>`)+REL_GRUPOS.filter(g=>REL_ORD.some(k=>REL[k].grupo===g&&relPode(k))).map(g=>`<optgroup label="${g}">`+REL_ORD.filter(k=>REL[k].grupo===g&&relPode(k)).map(k=>`<option value="${k}">${esc(REL[k].nome)}</option>`).join("")+`</optgroup>`).join("");$("relTipoS").value=relTipo;
   $("relMesS").innerHTML=[...new Set([...(relMes?[relMes]:[]),...mesesRel()])].sort().reverse().map(m=>`<option value="${m}">${esc(nomeMesR(m))}</option>`).join("")+`<option value="">Todos os meses</option>`;$("relMesS").value=relMes;
   $("relTipoS").onchange=()=>{relTipo=$("relTipoS").value;relSub="";relatorios()};
   $("relSubS").parentElement.style.display=R?"":"none";$("relMais").style.display=R?"":"none";["relPerT"].forEach(i=>$(i).parentElement.style.display=R?"":"none");
@@ -3303,6 +3314,24 @@ function simular(){const c=num($("pCorte").value),m=num($("pMetros").value);
 $("bFator").onclick=async()=>{const f=num($("pFator").value),fc=num($("pFatorC").value),fp=num($("pFatorP").value)||0.65,pf=num($("pPctF").value)||50;if(!(f>0)){aviso("Informe um fator de venda maior que zero.");return}
   try{await db.doc("config/precos").set({fator:f,fatorCusto:fc,fatorProf:fp,pctFinal:pf,precoDobra:PRECO_DOBRA,atualizadoEm:Date.now(),usuario});FATOR=f;FATOR_CUSTO=fc;FATOR_PROF=fp;PCT_FINAL=pf;precos();aviso("Fatores salvos.")}catch(e){aviso("Não foi possível salvar.")}};
 
+
+
+/* ---------- perfis de acesso ---------- */
+const PERFIS={alexandre:"producao",mariana:"financeiro"};
+function semAcP(x){return x.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim()}
+const perfil=()=>PERFIS[semAcP(String(usuario||""))]||"total";
+const semPreco=()=>perfil()==="producao";
+const REL_FIN=["rcompras","rforn","rpagar","rpagas","rfluxo","recebimentos","rcomp","rextrato"];
+const relPode=k=>perfil()==="total"||(perfil()==="financeiro"&&REL_FIN.includes(k));
+function aplicaPerfil(){const b=document.body;b.classList.remove("perf-producao","perf-financeiro");const p=perfil();if(usuario&&p!=="total")b.classList.add("perf-"+p)}
+function podeVista(v){const p=perfil();if(p==="total")return true;
+  if(p==="producao")return["painel","cad","mov","busca","dobras","os","osd","det","novo","novod","editar","agenda","pes","calheiros","escolhaorc"].includes(v);
+  if(p==="financeiro")return["painel","cad","pes","fin","det","relatorios"].includes(v);return false}
+const COL_VALOR=/^(valor|venda|ganho|custo|comiss|material ·|total|pre[cç]o|lucro)/i;
+function limpaColunas(){if(!semPreco())return;document.querySelectorAll("table").forEach(t=>{const h=t.rows[0];if(!h||t.dataset.spOk===String(t.rows.length))return;t.dataset.spOk=t.rows.length;
+  const idx=[...h.cells].map((c,i)=>COL_VALOR.test(c.textContent.trim())?i:-1).filter(i=>i>=0);if(!idx.length)return;
+  [...t.rows].forEach(r=>{let col=0;[...r.cells].forEach(c=>{if(idx.includes(col))c.classList.add("sp-col");col+=c.colSpan||1})})})}
+let spTimer=null;new MutationObserver(()=>{if(!semPreco()||spTimer)return;spTimer=setTimeout(()=>{spTimer=null;limpaColunas()},60)}).observe(document.body,{childList:true,subtree:true});
 
 /* ---------- segurança: memória, lixeira, cópia, entradas, saída automática ---------- */
 const DONO="Lucas",MEM={},COL_NOME={orcamentos:"Orçamento / pedido",ordens:"Ordem de serviço",clientes:"Cliente",fornecedores:"Fornecedor",produtos:"Produto",compras:"Compra",contas:"Conta a pagar",lembretes:"Lembrete",calheiros:"Calheiro",caixa:"Caixa",config:"Configuração"};
